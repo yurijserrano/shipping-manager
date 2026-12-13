@@ -1,0 +1,48 @@
+# Build output and local runtime data
+target/
+/data/
+*.mv.db
+*.trace.db
+*.lock.db
+*.temp.db
+/logs/
+*.log
+*.log.*
+
+# Local settings and secrets
+.env
+.env.*
+!.env.example
+/config/
+application-local*.properties
+application-local*.yml
+application-local*.yaml
+settings.xml
+secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+
+# Editors, IDEs and temporary files
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+.factorypath
+.sts4-cache/
+bin/
+out/
+nbproject/private/
+*.tmp
+*.bak
+*.swp
+*~
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
