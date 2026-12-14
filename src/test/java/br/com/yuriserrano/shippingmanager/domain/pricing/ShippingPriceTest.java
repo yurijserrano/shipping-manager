@@ -18,18 +18,21 @@ import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 class ShippingPriceTest {
     private final ShippingStrategy economy = new EconomyShippingStrategy();
     private final ShippingStrategy standard = new StandardShippingStrategy();
+    private final ShippingStrategy express = new ExpressShippingStrategy();
 
     @ParameterizedTest
     @CsvSource({
-            "LOCAL,    13.00, 3, 19.50, 2",
-            "REGIONAL, 18.00, 5, 27.50, 3",
-            "NATIONAL, 25.00, 8, 37.50, 5"
+            "LOCAL,    13.00, 3, 19.50, 2, 32.50, 1",
+            "REGIONAL, 18.00, 5, 27.50, 3, 44.50, 2",
+            "NATIONAL, 25.00, 8, 37.50, 5, 57.50, 3"
     })
     void quotesTwoAndAHalfKilograms(ShippingZone zone, BigDecimal economyPrice, int economyDays,
-                                    BigDecimal standardPrice, int standardDays) {
+                                    BigDecimal standardPrice, int standardDays,
+                                    BigDecimal expressPrice, int expressDays) {
         var parcel = new ShippingPackage(new BigDecimal("2.50"), BigDecimal.TEN, BigDecimal.TEN, BigDecimal.TEN);
         assertOption(economy.calculate(parcel, zone), ShippingMethod.ECONOMY, economyPrice, economyDays);
         assertOption(standard.calculate(parcel, zone), ShippingMethod.STANDARD, standardPrice, standardDays);
+        assertOption(express.calculate(parcel, zone), ShippingMethod.EXPRESS, expressPrice, expressDays);
     }
 
     @ParameterizedTest
@@ -53,7 +56,7 @@ class ShippingPriceTest {
     @Test
     void requiresPackageAndZone() {
         var parcel = new ShippingPackage(BigDecimal.ONE, BigDecimal.TEN, BigDecimal.TEN, BigDecimal.TEN);
-        for (ShippingStrategy strategy : List.of(economy, standard)) {
+        for (ShippingStrategy strategy : List.of(economy, standard, express)) {
             assertThatNullPointerException().isThrownBy(() -> strategy.supports(null));
             assertThatNullPointerException().isThrownBy(() -> strategy.calculate(null, ShippingZone.LOCAL));
             assertThatNullPointerException().isThrownBy(() -> strategy.calculate(parcel, null));
