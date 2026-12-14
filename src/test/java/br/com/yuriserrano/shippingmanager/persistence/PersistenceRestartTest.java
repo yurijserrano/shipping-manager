@@ -87,6 +87,7 @@ class PersistenceRestartTest {
     private static ConfigurableApplicationContext open(Path stem) {
         // Load the normal file configuration, bypassing the in-memory test override.
         return SpringApplication.run(ShippingManagerApplication.class,
+                "--server.port=0",
                 "--spring.config.location=classpath:/application.properties",
                 "--shipping.database.path=" + stem.toAbsolutePath().toString().replace('\\', '/'));
     }
