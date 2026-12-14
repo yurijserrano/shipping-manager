@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import static br.com.yuriserrano.shippingmanager.domain.ShippingMethod.ECONOMY;
 import static br.com.yuriserrano.shippingmanager.domain.ShippingMethod.EXPRESS;
@@ -97,6 +99,37 @@ class ShippingQuoteTest {
         Instant latest = Instant.MAX.minus(Duration.ofHours(24));
         assertThat(quote(OPTIONS, latest, false).expiresAt()).isEqualTo(Instant.MAX);
         assertThatIllegalArgumentException().isThrownBy(() -> quote(OPTIONS, latest.plusNanos(1), false));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "2026-12-31T23:59:59.123456788Z, false, false",
+            "2026-12-31T23:59:59.123456789Z, true,  false",
+            "2027-01-01T00:00:00Z,           true,  false",
+            "2027-01-01T23:59:59.123456788Z, true,  false",
+            "2027-01-01T23:59:59.123456789Z, false, true",
+            "2027-01-01T23:59:59.123456790Z, false, true"
+    })
+    void separatesTemporalValidityFromUsageAcrossYearEnd(Instant instant, boolean withinPeriod, boolean expired) {
+        var unused = quote(OPTIONS, CREATED, false);
+        var consumed = quote(OPTIONS, CREATED, true);
+
+        assertThat(unused.isExpiredAt(instant)).isEqualTo(expired);
+        assertThat(consumed.isExpiredAt(instant)).isEqualTo(expired);
+        assertThat(unused.isWithinValidityPeriod(instant)).isEqualTo(withinPeriod);
+        assertThat(consumed.isWithinValidityPeriod(instant)).isEqualTo(withinPeriod);
+        assertThat(unused.canCreateShipmentAt(instant)).isEqualTo(withinPeriod);
+        assertThat(consumed.canCreateShipmentAt(instant)).isFalse();
+        assertThat(unused.options()).isEqualTo(OPTIONS);
+        assertThat(consumed.optionFor(STANDARD)).contains(STANDARD_OPTION);
+    }
+
+    @Test
+    void requiresAnEvaluationTimeEvenAfterUse() {
+        var consumed = quote(OPTIONS, CREATED, true);
+        assertThatNullPointerException().isThrownBy(() -> consumed.isExpiredAt(null));
+        assertThatNullPointerException().isThrownBy(() -> consumed.isWithinValidityPeriod(null));
+        assertThatNullPointerException().isThrownBy(() -> consumed.canCreateShipmentAt(null));
     }
 
     private static ShippingQuote quote(List<ShippingOption> options, Instant createdAt, boolean used) {

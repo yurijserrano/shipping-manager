@@ -49,6 +49,20 @@ public record ShippingQuote(
         return createdAt.plus(VALIDITY);
     }
 
+    public boolean isExpiredAt(Instant instant) {
+        return !instant.isBefore(expiresAt());
+    }
+
+    /** Includes the creation instant and excludes the expiration instant, regardless of use. */
+    public boolean isWithinValidityPeriod(Instant instant) {
+        return !instant.isBefore(createdAt) && !isExpiredAt(instant);
+    }
+
+    /** Evaluates this snapshot without reserving or consuming the quote. */
+    public boolean canCreateShipmentAt(Instant instant) {
+        return isWithinValidityPeriod(instant) && !used;
+    }
+
     public BigDecimal chargeableWeightKg() {
         return shippingPackage.chargeableWeightKg();
     }

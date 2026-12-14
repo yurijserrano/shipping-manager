@@ -25,7 +25,7 @@ public record Shipment(
         if (!quote.options().contains(selectedOption)) {
             throw new IllegalArgumentException("The selected option must match the original quote terms");
         }
-        if (createdAt.isBefore(quote.createdAt()) || !createdAt.isBefore(quote.expiresAt())) {
+        if (!quote.isWithinValidityPeriod(createdAt)) {
             throw new IllegalArgumentException("Shipment creation must fall within the quote validity period");
         }
     }
