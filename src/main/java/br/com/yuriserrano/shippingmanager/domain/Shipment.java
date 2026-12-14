@@ -1,6 +1,7 @@
 package br.com.yuriserrano.shippingmanager.domain;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -28,6 +29,14 @@ public record Shipment(
         if (!quote.isWithinValidityPeriod(createdAt)) {
             throw new IllegalArgumentException("Shipment creation must fall within the quote validity period");
         }
+    }
+
+    public List<ShipmentStatus> allowedTransitions() {
+        return status.allowedTransitions();
+    }
+
+    public Shipment transitionTo(ShipmentStatus target) {
+        return status.transition(this, target);
     }
 
     public TrackingEvent initialTrackingEvent() {

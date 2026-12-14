@@ -3,17 +3,28 @@ package br.com.yuriserrano.shippingmanager.domain;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import static br.com.yuriserrano.shippingmanager.domain.ShipmentStatus.CANCELLED;
 import static br.com.yuriserrano.shippingmanager.domain.ShipmentStatus.CREATED;
+import static br.com.yuriserrano.shippingmanager.domain.ShipmentStatus.DELIVERED;
+import static br.com.yuriserrano.shippingmanager.domain.ShipmentStatus.DISPATCHED;
+import static br.com.yuriserrano.shippingmanager.domain.ShipmentStatus.IN_TRANSIT;
+import static br.com.yuriserrano.shippingmanager.domain.ShipmentStatus.OUT_FOR_DELIVERY;
 import static br.com.yuriserrano.shippingmanager.domain.ShippingMethod.ECONOMY;
 import static br.com.yuriserrano.shippingmanager.domain.ShippingMethod.EXPRESS;
 import static br.com.yuriserrano.shippingmanager.domain.ShippingMethod.STANDARD;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
@@ -88,6 +99,37 @@ class ShipmentTest {
         assertThatNullPointerException().isThrownBy(() -> new Shipment(ID, USED_QUOTE, null, SHIPPED, CREATED));
         assertThatNullPointerException().isThrownBy(() -> new Shipment(ID, USED_QUOTE, OPTION, null, CREATED));
         assertThatNullPointerException().isThrownBy(() -> new Shipment(ID, USED_QUOTE, OPTION, SHIPPED, null));
+    }
+
+    private static Stream<Arguments> transitions() {
+        var expected = Map.of(CREATED, List.of(DISPATCHED, CANCELLED),
+                DISPATCHED, List.of(IN_TRANSIT), IN_TRANSIT, List.of(OUT_FOR_DELIVERY),
+                OUT_FOR_DELIVERY, List.of(DELIVERED));
+        return Arrays.stream(ShipmentStatus.values()).flatMap(from ->
+                Arrays.stream(ShipmentStatus.values()).map(to ->
+                        Arguments.of(from, to, expected.getOrDefault(from, List.of()))));
+    }
+
+    @ParameterizedTest
+    @MethodSource("transitions")
+    void discoveryMatchesExecutionForEveryStatePair(ShipmentStatus from, ShipmentStatus to,
+                                                     List<ShipmentStatus> expected) {
+        var shipment = new Shipment(ID, USED_QUOTE, OPTION, SHIPPED, from);
+        assertThat(shipment.allowedTransitions()).isEqualTo(expected);
+        assertThatExceptionOfType(UnsupportedOperationException.class)
+                .isThrownBy(() -> shipment.allowedTransitions().add(to));
+        if (expected.contains(to)) {
+            assertThat(shipment.transitionTo(to)).isEqualTo(new Shipment(ID, USED_QUOTE, OPTION, SHIPPED, to));
+        } else {
+            assertThatExceptionOfType(InvalidShipmentTransitionException.class)
+                    .isThrownBy(() -> shipment.transitionTo(to))
+                    .satisfies(error -> {
+                        assertThat(error.current()).isEqualTo(from);
+                        assertThat(error.target()).isEqualTo(to);
+                    });
+        }
+        assertThat(shipment.status()).isEqualTo(from);
+        assertThat(shipment.allowedTransitions()).isEqualTo(expected);
     }
 
     private static ShippingQuote quote(List<ShippingOption> options, boolean used) {
