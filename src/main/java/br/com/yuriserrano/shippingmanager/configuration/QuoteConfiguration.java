@@ -1,10 +1,13 @@
 package br.com.yuriserrano.shippingmanager.configuration;
 
+import java.time.Clock;
 import java.util.List;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import br.com.yuriserrano.shippingmanager.application.PostalCodeProvider;
+import br.com.yuriserrano.shippingmanager.application.QuoteService;
 import br.com.yuriserrano.shippingmanager.domain.pricing.EconomyShippingStrategy;
 import br.com.yuriserrano.shippingmanager.domain.pricing.ExpressShippingStrategy;
 import br.com.yuriserrano.shippingmanager.domain.pricing.ShippingStrategies;
@@ -32,5 +35,15 @@ class QuoteConfiguration {
     @Bean
     ShippingStrategies shippingStrategies(List<ShippingStrategy> strategies) {
         return new ShippingStrategies(strategies);
+    }
+
+    @Bean
+    Clock clock() {
+        return Clock.systemUTC();
+    }
+
+    @Bean
+    QuoteService quoteService(PostalCodeProvider provider, ShippingStrategies strategies, Clock clock) {
+        return new QuoteService(provider, strategies, clock);
     }
 }
