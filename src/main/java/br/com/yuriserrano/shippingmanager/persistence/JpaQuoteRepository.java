@@ -16,10 +16,12 @@ class JpaQuoteRepository implements QuoteRepository {
 
     private final EntityManager entities;
     private final QuoteRows quotes;
+    private final ShipmentRows shipments;
 
-    JpaQuoteRepository(EntityManager entities, QuoteRows quotes) {
+    JpaQuoteRepository(EntityManager entities, QuoteRows quotes, ShipmentRows shipments) {
         this.entities = entities;
         this.quotes = quotes;
+        this.shipments = shipments;
     }
 
     @Override
@@ -36,6 +38,6 @@ class JpaQuoteRepository implements QuoteRepository {
     @Override
     @Transactional(readOnly = true)
     public Optional<ShippingQuote> findById(UUID id) {
-        return quotes.findWithOptions(id).map(row -> row.snapshot(false));
+        return quotes.findWithOptions(id).map(row -> row.snapshot(shipments.existsByQuoteId(id)));
     }
 }
