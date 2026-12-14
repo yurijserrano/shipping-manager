@@ -15,6 +15,8 @@ public interface ShipmentRepository {
 
     boolean existsById(UUID id);
 
+    long count(Optional<ShipmentStatus> status);
+
     Optional<Shipment> lockForTransition(UUID id);
 
     /** Apply a valid successor to a shipment locked by the calling transaction. */

@@ -55,6 +55,12 @@ class JpaShipmentRepository implements ShipmentRepository {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public long count(Optional<ShipmentStatus> status) {
+        return status.map(value -> shipments.countByStatus(value.name())).orElseGet(shipments::count);
+    }
+
+    @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public Optional<Shipment> lockForTransition(UUID id) {
         var row = entities.find(ShipmentEntity.class, id);
