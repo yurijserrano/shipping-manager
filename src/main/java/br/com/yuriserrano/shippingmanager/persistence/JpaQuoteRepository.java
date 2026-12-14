@@ -1,0 +1,41 @@
+package br.com.yuriserrano.shippingmanager.persistence;
+
+import java.util.Optional;
+import java.util.UUID;
+
+import jakarta.persistence.EntityManager;
+
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+import br.com.yuriserrano.shippingmanager.application.QuoteRepository;
+import br.com.yuriserrano.shippingmanager.domain.ShippingQuote;
+
+@Repository
+class JpaQuoteRepository implements QuoteRepository {
+
+    private final EntityManager entities;
+    private final QuoteRows quotes;
+
+    JpaQuoteRepository(EntityManager entities, QuoteRows quotes) {
+        this.entities = entities;
+        this.quotes = quotes;
+    }
+
+    @Override
+    @Transactional
+    public void insert(ShippingQuote quote) {
+        if (quote.used()) {
+            throw new IllegalArgumentException("Only unused quotes can be registered");
+        }
+        // Assigned UUIDs must always insert. A merge could replace historical terms.
+        entities.persist(new QuoteEntity(quote));
+        entities.flush();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<ShippingQuote> findById(UUID id) {
+        return quotes.findWithOptions(id).map(row -> row.snapshot(false));
+    }
+}
