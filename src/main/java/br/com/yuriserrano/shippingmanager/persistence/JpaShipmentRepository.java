@@ -5,10 +5,12 @@ import java.util.Optional;
 import java.util.UUID;
 
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.yuriserrano.shippingmanager.application.ShipmentRepository;
@@ -44,6 +46,29 @@ class JpaShipmentRepository implements ShipmentRepository {
     @Transactional(readOnly = true)
     public Optional<Shipment> findById(UUID id) {
         return shipments.findWithTerms(List.of(id)).stream().findFirst().map(ShipmentEntity::snapshot);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Shipment> lockForTransition(UUID id) {
+        var row = entities.find(ShipmentEntity.class, id);
+        if (row == null) {
+            return Optional.empty();
+        }
+        // Refresh under the row lock even if this transaction previously loaded an older status.
+        entities.refresh(row, LockModeType.PESSIMISTIC_WRITE);
+        return Optional.of(row.snapshot());
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void applyTransition(Shipment successor) {
+        var row = entities.find(ShipmentEntity.class, successor.id());
+        if (row == null || entities.getLockMode(row) != LockModeType.PESSIMISTIC_WRITE) {
+            throw new IllegalStateException("Shipment must be locked before a transition");
+        }
+        row.applyTransition(successor);
+        entities.flush();
     }
 
     @Override

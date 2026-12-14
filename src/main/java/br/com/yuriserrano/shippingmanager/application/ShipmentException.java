@@ -8,6 +8,8 @@ public final class ShipmentException extends RuntimeException {
         QUOTE_EXPIRED,
         QUOTE_ALREADY_USED,
         METHOD_UNAVAILABLE,
+        SHIPMENT_NOT_FOUND,
+        INCONSISTENT_HISTORY,
         CLOCK_REGRESSION
     }
 

@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import br.com.yuriserrano.shippingmanager.domain.Shipment;
 import br.com.yuriserrano.shippingmanager.domain.ShipmentStatus;
 import br.com.yuriserrano.shippingmanager.domain.ShippingMethod;
+import br.com.yuriserrano.shippingmanager.domain.TrackingEvent;
 
 import static br.com.yuriserrano.shippingmanager.application.ShipmentException.Reason.*;
 
@@ -47,5 +48,27 @@ public class ShipmentService {
         shipments.insert(shipment);
         tracking.append(shipment.initialTrackingEvent());
         return shipment;
+    }
+
+    @Transactional
+    public Shipment transition(UUID shipmentId, ShipmentStatus target) {
+        if (shipmentId == null || target == null) {
+            throw new ShipmentException(INVALID_INPUT);
+        }
+        var current = shipments.lockForTransition(shipmentId)
+                .orElseThrow(() -> new ShipmentException(SHIPMENT_NOT_FOUND));
+        var successor = current.transitionTo(target);
+        var history = tracking.history(shipmentId);
+        if (history.isEmpty() || history.getLast().status() != current.status()
+                || history.getLast().occurredAt().isBefore(current.createdAt())) {
+            throw new ShipmentException(INCONSISTENT_HISTORY);
+        }
+        Instant now = clock.instant();
+        if (now.isBefore(history.getLast().occurredAt())) {
+            throw new ShipmentException(CLOCK_REGRESSION);
+        }
+        shipments.applyTransition(successor);
+        tracking.append(new TrackingEvent(shipmentId, target, now));
+        return successor;
     }
 }

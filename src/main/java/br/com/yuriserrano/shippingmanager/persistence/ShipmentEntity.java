@@ -40,6 +40,13 @@ class ShipmentEntity {
         status = shipment.status().name();
     }
 
+    void applyTransition(Shipment successor) {
+        if (!snapshot().transitionTo(successor.status()).equals(successor)) {
+            throw new IllegalArgumentException("A transition cannot change shipment terms");
+        }
+        status = successor.status().name();
+    }
+
     Shipment snapshot() {
         var consumed = quote.snapshot(true);
         var selected = consumed.optionFor(ShippingMethod.valueOf(selectedMethod)).orElseThrow();

@@ -13,6 +13,11 @@ public interface ShipmentRepository {
 
     Optional<Shipment> findById(UUID id);
 
+    Optional<Shipment> lockForTransition(UUID id);
+
+    /** Apply a valid successor to a shipment locked by the calling transaction. */
+    void applyTransition(Shipment successor);
+
     /** Newest first, with UUID as a stable tie-breaker. Page numbering starts at zero. */
     List<Shipment> list(Optional<ShipmentStatus> status, int page, int size);
 }
