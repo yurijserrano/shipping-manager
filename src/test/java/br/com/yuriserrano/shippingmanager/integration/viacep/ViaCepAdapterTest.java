@@ -11,6 +11,7 @@ import br.com.yuriserrano.shippingmanager.application.PostalCodeProvider;
 import br.com.yuriserrano.shippingmanager.domain.BrazilianState;
 import br.com.yuriserrano.shippingmanager.domain.PostalCode;
 import br.com.yuriserrano.shippingmanager.domain.PostalCodeLocation;
+import br.com.yuriserrano.shippingmanager.domain.ShippingZone;
 import org.apache.hc.client5.http.ConnectTimeoutException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -61,6 +62,19 @@ class ViaCepAdapterTest {
         respond(json("{" + FIELDS + extra + "}"));
         assertThat(provider.lookup(CEP))
                 .isEqualTo(new PostalCodeLocation(CEP, "São Paulo", BrazilianState.SP, "3550308"));
+    }
+
+    @Test
+    void classifiesTwoIndependentProviderResults() {
+        respond(json("{" + FIELDS + "}"));
+        server.expect(requestTo("https://example.invalid/ws/13010000/json/"))
+                .andRespond(json("""
+                        {"cep":"13010-000","localidade":"Campinas","uf":"SP","ibge":"3509502"}
+                        """));
+
+        var origin = provider.lookup(CEP);
+        var destination = provider.lookup(new PostalCode("13010000"));
+        assertThat(ShippingZone.between(origin, destination)).isEqualTo(ShippingZone.REGIONAL);
     }
 
     @Test
