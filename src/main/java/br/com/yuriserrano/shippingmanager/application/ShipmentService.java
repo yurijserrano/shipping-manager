@@ -2,6 +2,7 @@ package br.com.yuriserrano.shippingmanager.application;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -70,5 +71,16 @@ public class ShipmentService {
         shipments.applyTransition(successor);
         tracking.append(new TrackingEvent(shipmentId, target, now));
         return successor;
+    }
+
+    @Transactional(readOnly = true)
+    public List<TrackingEvent> history(UUID shipmentId) {
+        if (shipmentId == null) {
+            throw new ShipmentException(INVALID_INPUT);
+        }
+        if (!shipments.existsById(shipmentId)) {
+            throw new ShipmentException(SHIPMENT_NOT_FOUND);
+        }
+        return tracking.history(shipmentId);
     }
 }

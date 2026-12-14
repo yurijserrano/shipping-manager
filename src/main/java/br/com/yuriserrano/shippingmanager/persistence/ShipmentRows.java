@@ -11,6 +11,8 @@ interface ShipmentRows extends Repository<ShipmentEntity, UUID> {
 
     boolean existsByQuoteId(UUID quoteId);
 
+    boolean existsById(UUID id);
+
     @Query("select s.id from ShipmentEntity s order by s.createdAt desc, s.id")
     List<UUID> ids(Pageable page);
 

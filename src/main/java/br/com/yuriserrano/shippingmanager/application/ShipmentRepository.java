@@ -13,6 +13,8 @@ public interface ShipmentRepository {
 
     Optional<Shipment> findById(UUID id);
 
+    boolean existsById(UUID id);
+
     Optional<Shipment> lockForTransition(UUID id);
 
     /** Apply a valid successor to a shipment locked by the calling transaction. */

@@ -49,6 +49,12 @@ class JpaShipmentRepository implements ShipmentRepository {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public boolean existsById(UUID id) {
+        return shipments.existsById(id);
+    }
+
+    @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public Optional<Shipment> lockForTransition(UUID id) {
         var row = entities.find(ShipmentEntity.class, id);
