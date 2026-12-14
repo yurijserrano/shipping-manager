@@ -3,8 +3,8 @@
 ## 1. Scope
 
 Shipping Manager is an original Java portfolio project for a Spring Boot and design patterns challenge.
-This specification defines the release contract. See [the roadmap](../ROADMAP.md) for delivery order and
-[project status](../PROJECT_STATUS.md) for implemented capabilities. Changes require explicit approval.
+This specification defines the release contract. Changes require explicit approval.
+The development roadmap and implementation status are maintained locally.
 
 ## 2. Project identity
 
@@ -581,4 +581,4 @@ Use this checklist alongside all requirements above. Phase 9 must trace each req
 - [ ] RF-19 through RF-21 pass HTTP contract tests across all nine endpoints. Verify errors, headers, negotiation, discovery, links, state-dependent controls and end-to-end navigation. Check OpenAPI and Swagger UI against those contracts.
 - [ ] Review all six required pattern applications, layer boundaries, persistence ownership and scope exclusions. Complete the individual REST audit in section 9.
 - [ ] Run the complete regression suite and verify CI. Resolve confirmed defects and revalidate the affected requirements.
-- [ ] Complete the Phase 10 release checks in the [roadmap](../ROADMAP.md), including clean setup, documentation, license, version, tag and GitHub Release.
+- [ ] Complete the Phase 10 release checks in the local roadmap, including clean setup, documentation, license, version, tag and GitHub Release.

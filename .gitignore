@@ -46,3 +46,8 @@ nbproject/private/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Local development continuity documents
+/METHODOLOGY.md
+/ROADMAP.md
+/PROJECT_STATUS.md
