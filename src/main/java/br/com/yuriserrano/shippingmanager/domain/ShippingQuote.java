@@ -63,6 +63,11 @@ public record ShippingQuote(
         return isWithinValidityPeriod(instant) && !used;
     }
 
+    /** Represents the quote on a shipment. Only a committed shipment establishes usage. */
+    public ShippingQuote asConsumed() {
+        return new ShippingQuote(id, origin, destination, zone, shippingPackage, options, createdAt, true);
+    }
+
     public BigDecimal chargeableWeightKg() {
         return shippingPackage.chargeableWeightKg();
     }

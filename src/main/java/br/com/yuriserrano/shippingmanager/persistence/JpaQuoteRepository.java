@@ -6,6 +6,7 @@ import java.util.UUID;
 import jakarta.persistence.EntityManager;
 
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.yuriserrano.shippingmanager.application.QuoteRepository;
@@ -39,5 +40,12 @@ class JpaQuoteRepository implements QuoteRepository {
     @Transactional(readOnly = true)
     public Optional<ShippingQuote> findById(UUID id) {
         return quotes.findWithOptions(id).map(row -> row.snapshot(shipments.existsByQuoteId(id)));
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<ShippingQuote> lockForShipment(UUID id) {
+        // Usage is a separate read after any wait for the immutable quote row.
+        return quotes.lockById(id).map(row -> row.snapshot(shipments.existsByQuoteId(id)));
     }
 }
