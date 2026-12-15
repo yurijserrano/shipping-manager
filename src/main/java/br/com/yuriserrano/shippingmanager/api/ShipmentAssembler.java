@@ -6,10 +6,15 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.hateoas.EntityModel;
+import org.springframework.hateoas.LinkRelation;
+import org.springframework.hateoas.PagedModel;
 import org.springframework.hateoas.server.RepresentationModelAssembler;
+import org.springframework.hateoas.server.core.EmbeddedWrapper;
+import org.springframework.hateoas.server.core.EmbeddedWrappers;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
 
+import br.com.yuriserrano.shippingmanager.application.ShippingFacade.ShipmentPage;
 import br.com.yuriserrano.shippingmanager.domain.Shipment;
 import br.com.yuriserrano.shippingmanager.domain.TrackingEvent;
 
@@ -29,12 +34,29 @@ class ShipmentAssembler implements RepresentationModelAssembler<Shipment, Entity
         var model = new ActionModel<>(view,
                 link(methodOn(ShipmentController.class).shipment(id), "self"),
                 link(methodOn(ShipmentController.class).tracking(id), "tracking"),
+                link(methodOn(ShipmentController.class).list(null), "collection"),
                 link(methodOn(QuoteController.class).quote(view.quoteId().toString()), "quote"));
         var choices = shipment.allowedTransitions().stream().map(Enum::name).toList();
         if (!choices.isEmpty()) {
             var target = link(methodOn(ShipmentController.class).transition(id, null), "change-status");
             model.action(target, HttpMethod.PATCH, ShipmentController.Transition.class,
                     name -> ActionModel.Field.choice(choices));
+        }
+        return model;
+    }
+
+    PagedModel<EmbeddedWrapper> page(ShipmentPage result, ShipmentQuery query) {
+        var items = result.items().stream().map(this::toModel).toList();
+        var embedded = new EmbeddedWrappers(true).wrap(items, LinkRelation.of("shipments"));
+        var metadata = new PagedModel.PageMetadata(query.size(), query.page(), result.total());
+        var model = PagedModel.of(List.of(embedded), metadata);
+        long last = Math.max(0, metadata.getTotalPages() - 1);
+        model.add(query.linkTo(query.page(), "self"), query.linkTo(0, "first"), query.linkTo(last, "last"));
+        if (query.page() > 0 && query.page() <= metadata.getTotalPages()) {
+            model.add(query.linkTo(query.page() - 1, "prev"));
+        }
+        if (query.page() < last) {
+            model.add(query.linkTo(query.page() + 1L, "next"));
         }
         return model;
     }

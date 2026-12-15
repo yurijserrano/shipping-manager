@@ -33,6 +33,7 @@ public class DiscoveryController {
         return new RepresentationModel<>().add(
                 link(methodOn(DiscoveryController.class).root(), "self"),
                 link(methodOn(DiscoveryController.class).methods(), "shipping-methods"),
+                link(methodOn(ShipmentController.class).list(null), "shipments"),
                 Affordances.of(register).afford(HttpMethod.POST).withName(register.getRel().value())
                         .withInput(QuoteRequest.class).withInputMediaType(MediaType.APPLICATION_JSON).toLink());
     }
