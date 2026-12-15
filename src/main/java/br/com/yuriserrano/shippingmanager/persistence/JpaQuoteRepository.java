@@ -45,7 +45,13 @@ class JpaQuoteRepository implements QuoteRepository {
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public Optional<ShippingQuote> lockForShipment(UUID id) {
+        Optional<QuoteEntity> locked;
+        try {
+            locked = quotes.lockById(id);
+        } catch (RuntimeException failure) {
+            throw RowLock.translate(failure);
+        }
         // Usage is a separate read after any wait for the immutable quote row.
-        return quotes.lockById(id).map(row -> row.snapshot(shipments.existsByQuoteId(id)));
+        return locked.map(row -> row.snapshot(shipments.existsByQuoteId(id)));
     }
 }

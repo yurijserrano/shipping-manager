@@ -10,13 +10,18 @@ public final class ShipmentException extends RuntimeException {
         METHOD_UNAVAILABLE,
         SHIPMENT_NOT_FOUND,
         INCONSISTENT_HISTORY,
+        LOCK_TIMEOUT,
         CLOCK_REGRESSION
     }
 
     private final Reason reason;
 
     public ShipmentException(Reason reason) {
-        super("Shipment operation failed: " + reason);
+        this(reason, null);
+    }
+
+    public ShipmentException(Reason reason, Throwable cause) {
+        super("Shipment operation failed: " + reason, cause);
         this.reason = reason;
     }
 

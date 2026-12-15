@@ -88,6 +88,17 @@ class OpenApiContractTest extends ApiFixtures {
 
     private void verifyResponses(JsonNode op, String verb) {
         var responses = op.get("responses");
+        var unavailable = responses.path("503");
+        switch (op.get("operationId").asString()) {
+            case "createShipment", "transitionShipment" -> {
+                assertThat(unavailable.get("description").asString()).contains("LOCK_TIMEOUT", "Recheck");
+                assertThat(unavailable.get("content").get(APPLICATION_PROBLEM_JSON_VALUE)
+                        .at("/example/code").asString()).isEqualTo("LOCK_TIMEOUT");
+            }
+            case "registerQuote" -> assertThat(unavailable.get("description").asString())
+                    .contains("POSTAL_CODE_").doesNotContain("LOCK_TIMEOUT");
+            default -> assertThat(unavailable.isMissingNode()).isTrue();
+        }
         String success = verb.equals("post") ? "201" : "200";
         var ok = responses.get(success);
         assertThat(ok.get("content").propertyNames()).containsExactlyInAnyOrder(HAL_JSON_VALUE, HAL_FORMS_JSON_VALUE);

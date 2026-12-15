@@ -75,6 +75,8 @@ class ApiProblems {
                 case METHOD_UNAVAILABLE -> new Problem(HttpStatus.UNPROCESSABLE_CONTENT, code,
                         "Method unavailable for this quote.");
                 case INVALID_INPUT -> new Problem(HttpStatus.BAD_REQUEST, code, "Invalid shipment request.");
+                case LOCK_TIMEOUT -> new Problem(HttpStatus.SERVICE_UNAVAILABLE, code,
+                        "Temporary contention prevented the operation.");
                 case CLOCK_REGRESSION, INCONSISTENT_HISTORY -> internalError();
             };
         }

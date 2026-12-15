@@ -68,7 +68,11 @@ class JpaShipmentRepository implements ShipmentRepository {
             return Optional.empty();
         }
         // Refresh under the row lock even if this transaction previously loaded an older status.
-        entities.refresh(row, LockModeType.PESSIMISTIC_WRITE);
+        try {
+            entities.refresh(row, LockModeType.PESSIMISTIC_WRITE);
+        } catch (RuntimeException failure) {
+            throw RowLock.translate(failure);
+        }
         return Optional.of(row.snapshot());
     }
 

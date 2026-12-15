@@ -110,6 +110,11 @@ final class ShippingOperations implements OpenApiCustomizer {
             }
             default -> throw new IllegalStateException("Undocumented operation " + operation.getOperationId());
         }
+        if (operation.getOperationId().equals("createShipment") || operation.getOperationId().equals("transitionShipment")) {
+            error(responses, 503, "LOCK_TIMEOUT. Temporary contention. No automatic retry or guaranteed delay. "
+                    + "Recheck the quote or shipment first. A quote may expire or be consumed and a transition may "
+                    + "become unavailable.", operation.getOperationId().equals("createShipment") ? "lockTimeout" : "transitionTimeout");
+        }
         boolean hasParameters = operation.getParameters() != null && !operation.getParameters().isEmpty();
         if (operation.getRequestBody() != null || hasParameters) {
             String invalid = operation.getRequestBody() == null ? "INVALID_INPUT." : "INVALID_INPUT, INVALID_BODY or BAD_REQUEST.";

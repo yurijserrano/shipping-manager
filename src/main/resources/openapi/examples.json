@@ -479,6 +479,22 @@
     "type": "urn:shipping-manager:problem:POSTAL_CODE_RESPONSE_TIMEOUT",
     "code": "POSTAL_CODE_RESPONSE_TIMEOUT"
   },
+  "lockTimeout": {
+    "detail": "Temporary contention prevented the operation.",
+    "instance": "/api/v1/shipments",
+    "status": 503,
+    "title": "Service Unavailable",
+    "type": "urn:shipping-manager:problem:LOCK_TIMEOUT",
+    "code": "LOCK_TIMEOUT"
+  },
+  "transitionTimeout": {
+    "detail": "Temporary contention prevented the operation.",
+    "instance": "/api/v1/shipments/00000000-0000-4000-8000-000000000003/status",
+    "status": 503,
+    "title": "Service Unavailable",
+    "type": "urn:shipping-manager:problem:LOCK_TIMEOUT",
+    "code": "LOCK_TIMEOUT"
+  },
   "internal": {
     "detail": "The operation could not be completed.",
     "instance": "/api/v1/shipments",
