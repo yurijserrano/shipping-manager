@@ -18,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import br.com.yuriserrano.shippingmanager.application.PostalCodeLookupException;
 import br.com.yuriserrano.shippingmanager.application.ShipmentException;
+import br.com.yuriserrano.shippingmanager.domain.InvalidShipmentTransitionException;
 
 @RestControllerAdvice
 class ApiProblems {
@@ -54,6 +55,9 @@ class ApiProblems {
     }
 
     private static Problem classify(Exception failure) {
+        if (failure instanceof InvalidShipmentTransitionException) {
+            return new Problem(HttpStatus.CONFLICT, "INVALID_TRANSITION", "Transition unavailable in the current state.");
+        }
         if (failure instanceof PostalCodeLookupException lookup) {
             String code = "POSTAL_CODE_" + lookup.reason().name();
             return switch (lookup.reason()) {

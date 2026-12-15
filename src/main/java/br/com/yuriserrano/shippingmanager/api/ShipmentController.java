@@ -9,6 +9,7 @@ import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import br.com.yuriserrano.shippingmanager.application.ShippingFacade;
 import br.com.yuriserrano.shippingmanager.domain.ShippingMethod;
+import br.com.yuriserrano.shippingmanager.domain.ShipmentStatus;
 
 @RestController
 @RequestMapping(path = ApiConfiguration.ROOT + "/shipments",
@@ -45,5 +47,21 @@ public class ShipmentController {
     @GetMapping("/{id}")
     public EntityModel<ShipmentAssembler.View> shipment(@PathVariable String id) {
         return assembler.toModel(shipping.shipment(ApiRequest.id(id)));
+    }
+
+    record Transition(@NotNull String status) implements ApiRequest {
+    }
+
+    @PatchMapping(path = "/{id}/status", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public EntityModel<ShipmentAssembler.View> transition(@PathVariable String id,
+                                                         @Valid @RequestBody Transition command) {
+        var target = ApiRequest.parse(() -> ShipmentStatus.valueOf(command.status()));
+        return assembler.toModel(shipping.transition(ApiRequest.id(id), target));
+    }
+
+    @GetMapping("/{id}/tracking")
+    public EntityModel<ShipmentAssembler.History> tracking(@PathVariable String id) {
+        var shipmentId = ApiRequest.id(id);
+        return assembler.history(shipmentId, shipping.history(shipmentId));
     }
 }
