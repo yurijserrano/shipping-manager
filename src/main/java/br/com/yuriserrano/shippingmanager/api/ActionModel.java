@@ -16,9 +16,9 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 
 /**
- * One resource-specific action. The standard options registry is keyed by class and property,
- * and Spring makes PATCH fields optional. Keep choices on this snapshot and retain the input's
- * required flags. Only the HAL-FORMS mapper includes the template.
+ * Spring infers read-only fields from the absence of setters on records, makes PATCH fields
+ * optional and registers choices by class and property. Keep choices on this snapshot and
+ * mark only prefilled identifiers read-only. Only the HAL-FORMS mapper includes the template.
  */
 final class ActionModel<T> extends EntityModel<T> {
 
@@ -34,7 +34,7 @@ final class ActionModel<T> extends EntityModel<T> {
         AffordanceModel form = action.getAffordances().getFirst().getAffordanceModel(MediaTypes.HAL_FORMS_JSON);
         var properties = form.createProperties((payload, property) -> {
             Field field = fields.apply(property.getName());
-            return new Property(property.getName(), "text", property.isRequired(), field.value() != null,
+            return new Property(property.getName(), property.getInputType(), property.isRequired(), field.value() != null,
                     field.value(), field.options());
         });
         templates = Map.of(form.getName(), new Template(form.getHttpMethod().name(), form.getLink().getHref(),
@@ -61,6 +61,10 @@ final class ActionModel<T> extends EntityModel<T> {
     }
 
     record Field(String value, HalFormsOptions options) {
+        static Field input() {
+            return new Field(null, null);
+        }
+
         static Field fixed(String value) {
             return new Field(value, null);
         }

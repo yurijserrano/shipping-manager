@@ -35,6 +35,7 @@ class QuoteApiTest extends ApiFixtures {
                 .andExpect(jsonPath(template + ".properties[*].name").value(containsInAnyOrder(
                         "origin", "destination", "actualWeightKg", "lengthCm", "widthCm", "heightCm")))
                 .andExpect(jsonPath(template + ".properties[?(@.required == true)]", hasSize(6)))
+                .andExpect(jsonPath(template + ".properties[?(@.readOnly == true)]", empty()))
                 .andExpect(jsonPath(template + ".properties[?(@.type == 'number')]", hasSize(4)));
         mvc.perform(get("/api/v1").accept(HAL_JSON))
                 .andExpect(jsonPath("$._links.register-quote.href").value(QUOTES))
@@ -118,6 +119,8 @@ class QuoteApiTest extends ApiFixtures {
 
     @Test
     void handlesUnsupportedMediaBeforeMutationAndNegotiatesProblems() throws Exception {
+        mvc.perform(post(QUOTES).contentType(APPLICATION_JSON).header("Accept", "application/hal+json;q=0").content(QUOTE))
+                .andExpect(status().isNotAcceptable()).andExpect(content().string(""));
         mvc.perform(post(QUOTES).contentType(MediaType.TEXT_PLAIN).content(QUOTE))
                 .andExpect(status().isUnsupportedMediaType()).andExpect(jsonPath("$.status").value(415));
         mvc.perform(post(QUOTES).contentType(APPLICATION_JSON).accept(TEXT_PLAIN).content(QUOTE))

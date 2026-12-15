@@ -1,13 +1,12 @@
 package br.com.yuriserrano.shippingmanager.api;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.hateoas.RepresentationModel;
-import org.springframework.hateoas.mediatype.Affordances;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -30,12 +29,12 @@ public class DiscoveryController {
     @GetMapping
     public RepresentationModel<?> root() {
         var register = link(methodOn(QuoteController.class).register(null), "register-quote");
-        return new RepresentationModel<>().add(
+        var model = new ActionModel<>(Map.of(),
                 link(methodOn(DiscoveryController.class).root(), "self"),
                 link(methodOn(DiscoveryController.class).methods(), "shipping-methods"),
-                link(methodOn(ShipmentController.class).list(null), "shipments"),
-                Affordances.of(register).afford(HttpMethod.POST).withName(register.getRel().value())
-                        .withInput(QuoteRequest.class).withInputMediaType(MediaType.APPLICATION_JSON).toLink());
+                link(methodOn(ShipmentController.class).list(null), "shipments"));
+        model.action(register, HttpMethod.POST, QuoteRequest.class, name -> ActionModel.Field.input());
+        return model;
     }
 
     @GetMapping("/shipping-methods")

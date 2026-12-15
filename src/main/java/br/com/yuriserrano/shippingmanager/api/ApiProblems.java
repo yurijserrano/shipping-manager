@@ -44,11 +44,8 @@ class ApiProblems {
     private static boolean acceptsProblem(HttpServletRequest request) {
         var values = Collections.list(request.getHeaders(HttpHeaders.ACCEPT));
         try {
-            return values.isEmpty() || MediaType.parseMediaTypes(values).stream()
-                    .filter(type -> type.isCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-                    .max(java.util.Comparator.comparingInt(type ->
-                            type.isWildcardType() ? 0 : type.isWildcardSubtype() ? 1 : 2))
-                    .filter(type -> type.getQualityValue() > 0).isPresent();
+            return values.isEmpty() || ApiNegotiation.quality(MediaType.parseMediaTypes(values),
+                    MediaType.APPLICATION_PROBLEM_JSON) > 0;
         } catch (InvalidMediaTypeException invalid) {
             return false;
         }

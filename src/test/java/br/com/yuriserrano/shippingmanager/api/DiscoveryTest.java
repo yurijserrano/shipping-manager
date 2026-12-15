@@ -56,6 +56,19 @@ class DiscoveryTest {
     }
 
     @Test
+    void honorsQualityAndExplicitExclusionsEvenAlongsideAWildcard() throws Exception {
+        mvc.perform(get("/api/v1").header("Accept", "application/hal+json;q=0, */*;q=0.5"))
+                .andExpect(status().isOk()).andExpect(content().contentType(MediaTypes.HAL_FORMS_JSON));
+        mvc.perform(get("/api/v1").header("Accept", "application/hal+json;q=0.9, application/prs.hal-forms+json;q=0.1"))
+                .andExpect(status().isOk()).andExpect(content().contentType(MediaTypes.HAL_JSON));
+        mvc.perform(get("/api/v1").header("Accept", "application/hal+json;q=0, application/problem+json"))
+                .andExpect(status().isNotAcceptable()).andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(406));
+        mvc.perform(put("/api/v1").header("Accept", "application/problem+json;q=0, */*"))
+                .andExpect(status().isMethodNotAllowed()).andExpect(content().string(""));
+    }
+
+    @Test
     void preservesAllowAndSerializesASafeProblem() throws Exception {
         mvc.perform(put("/api/v1"))
                 .andExpect(status().isMethodNotAllowed())
