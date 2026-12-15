@@ -3,6 +3,7 @@ package br.com.yuriserrano.shippingmanager.api;
 import java.util.Comparator;
 import java.util.List;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.MediaType;
@@ -26,6 +27,16 @@ class ApiNegotiation extends HeaderContentNegotiationStrategy implements WebMvcC
     @Override
     public List<MediaType> resolveMediaTypes(NativeWebRequest request) throws HttpMediaTypeNotAcceptableException {
         var accepted = super.resolveMediaTypes(request);
+        // Documentation and its static assets use standard MVC media types.
+        var servlet = request.getNativeRequest(HttpServletRequest.class);
+        if (servlet != null) {
+            String path = servlet.getRequestURI().substring(servlet.getContextPath().length());
+            if (path.equals("/v3/api-docs") || path.equals("/v3/api-docs.yaml")
+                    || path.startsWith("/v3/api-docs/") || path.equals("/swagger-ui.html")
+                    || path.startsWith("/swagger-ui/")) {
+                return accepted;
+            }
+        }
         var compatible = REPRESENTATIONS.stream()
                 .filter(type -> quality(accepted, type) > 0)
                 .sorted(Comparator.<MediaType>comparingDouble(type -> quality(accepted, type)).reversed())
