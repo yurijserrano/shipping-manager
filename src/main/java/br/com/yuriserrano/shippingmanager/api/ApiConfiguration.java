@@ -6,9 +6,11 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.hateoas.Link;
 import org.springframework.hateoas.config.EnableHypermediaSupport;
+import org.springframework.hateoas.mediatype.hal.forms.HalFormsConfiguration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -21,6 +23,11 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 class ApiConfiguration extends OncePerRequestFilter {
 
     static final String ROOT = "/api/v1";
+
+    @Bean
+    HalFormsConfiguration forms() {
+        return new HalFormsConfiguration().withDefaultSingleTemplate(false);
+    }
 
     // Only publish origin-relative references, including the servlet context path.
     static Link link(Object invocation, String relation) {

@@ -5,6 +5,9 @@ import java.util.List;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.hateoas.RepresentationModel;
+import org.springframework.hateoas.mediatype.Affordances;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -26,9 +29,12 @@ public class DiscoveryController {
 
     @GetMapping
     public RepresentationModel<?> root() {
+        var register = link(methodOn(QuoteController.class).register(null), "register-quote");
         return new RepresentationModel<>().add(
                 link(methodOn(DiscoveryController.class).root(), "self"),
-                link(methodOn(DiscoveryController.class).methods(), "shipping-methods"));
+                link(methodOn(DiscoveryController.class).methods(), "shipping-methods"),
+                Affordances.of(register).afford(HttpMethod.POST).withName(register.getRel().value())
+                        .withInput(QuoteRequest.class).withInputMediaType(MediaType.APPLICATION_JSON).toLink());
     }
 
     @GetMapping("/shipping-methods")

@@ -10,9 +10,13 @@ import org.springframework.http.InvalidMediaTypeException;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import br.com.yuriserrano.shippingmanager.application.PostalCodeLookupException;
+import br.com.yuriserrano.shippingmanager.application.ShipmentException;
 
 @RestControllerAdvice
 class ApiProblems {
@@ -49,6 +53,27 @@ class ApiProblems {
     }
 
     private static Problem classify(Exception failure) {
+        if (failure instanceof PostalCodeLookupException lookup) {
+            String code = "POSTAL_CODE_" + lookup.reason().name();
+            return switch (lookup.reason()) {
+                case NOT_FOUND -> new Problem(HttpStatus.UNPROCESSABLE_CONTENT, code, "Postal code not found.");
+                case UNAVAILABLE, CONNECTION_FAILED, CONNECTION_TIMEOUT, RESPONSE_TIMEOUT ->
+                        new Problem(HttpStatus.SERVICE_UNAVAILABLE, code, "Postal code service unavailable.");
+                case UNEXPECTED_RESPONSE, EMPTY_RESPONSE, MALFORMED_RESPONSE, INVALID_LOCATION ->
+                        new Problem(HttpStatus.BAD_GATEWAY, code, "Invalid postal code service response.");
+            };
+        }
+        if (failure instanceof ShipmentException shipment
+                && shipment.reason() == ShipmentException.Reason.QUOTE_NOT_FOUND) {
+            return new Problem(HttpStatus.NOT_FOUND, shipment.reason().name(), "Quote not found.");
+        }
+        if (failure instanceof HttpMessageNotReadableException) {
+            return new Problem(HttpStatus.BAD_REQUEST, "INVALID_BODY", "Expected a valid JSON request object.");
+        }
+        if (failure instanceof org.springframework.web.server.ResponseStatusException status
+                && status.getStatusCode().value() == 400) {
+            return new Problem(HttpStatus.BAD_REQUEST, "INVALID_INPUT", "Invalid request value.");
+        }
         if (failure instanceof ErrorResponse error && error.getStatusCode().is4xxClientError()) {
             var status = HttpStatus.valueOf(error.getStatusCode().value());
             return new Problem(status, status.name(), status.getReasonPhrase());
