@@ -144,7 +144,12 @@ class OpenApiContractTest extends ApiFixtures {
         decimal(schemas.at("/Option/properties/price"));
         decimal(schemas.at("/Shipment/properties/price"));
         assertThat(schemas.at("/Problem/properties").propertyNames())
-                .containsExactlyInAnyOrder("title", "type", "status", "detail", "instance", "code");
+                .containsExactlyInAnyOrder("title", "type", "status", "detail", "instance", "code", "errors");
+        assertThat(schemas.at("/Problem/required").values().stream().map(JsonNode::asString)).doesNotContain("errors");
+        assertThat(schemas.at("/Problem/properties/errors/items/$ref").asString()).endsWith("/FieldIssue");
+        assertThat(schemas.at("/Problem/properties/errors/maxItems").asInt()).isEqualTo(6);
+        assertThat(schemas.at("/FieldIssue/properties/reason/enum").values().stream().map(JsonNode::asString))
+                .containsExactly("required", "invalid");
         assertThat(operation("/quotes", "post").get("responses").propertyNames()).contains("422", "502", "503");
         assertThat(operation("/shipments", "post").get("responses").propertyNames()).contains("404", "409", "422");
         assertThat(operation("/shipments/{id}/status", "patch").at("/responses/415/headers/Accept-Patch/example")

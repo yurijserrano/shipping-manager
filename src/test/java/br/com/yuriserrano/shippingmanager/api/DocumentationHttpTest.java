@@ -85,6 +85,8 @@ class DocumentationHttpTest extends ApiFixtures {
         var register = paths.get("/api/v1/quotes").get("post");
         var create = paths.get("/api/v1/shipments").get("post");
         var transition = paths.get("/api/v1/shipments/{id}/status").get("patch");
+        var incomplete = exchange("POST", "/api/v1/quotes", "*/*", example(register).replace("\"01001000\"", "null"), 400);
+        assertThat(json.readTree(incomplete.body())).isEqualTo(problem(register, "400"));
         var quote = submit(register, "POST", "/api/v1/quotes", example(register), 201);
         var advertised = sample(register, "201", "available");
         String quoteId = quote.get("id").asString();
@@ -94,6 +96,8 @@ class DocumentationHttpTest extends ApiFixtures {
                 .replace(advertised.get("id").asString(), quoteId)));
 
         String command = example(create).replace(advertised.get("id").asString(), quoteId);
+        var invalid = exchange("POST", "/api/v1/shipments", "*/*", command.replace("STANDARD", "UNKNOWN"), 400);
+        assertThat(json.readTree(invalid.body())).isEqualTo(problem(create, "400"));
         var shipment = submit(create, "POST", "/api/v1/shipments", command, 201);
         var created = sample(create, "201", "created");
         String id = shipment.get("id").asString();

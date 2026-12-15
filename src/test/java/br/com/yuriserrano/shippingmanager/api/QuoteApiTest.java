@@ -94,6 +94,46 @@ class QuoteApiTest extends ApiFixtures {
         reject(QUOTE + " ".repeat(ApiRequestConverter.MAX_BYTES), 413);
     }
 
+    @Test
+    void reportsOnlySafeRequiredAndInvalidFieldsBeforeLookup() throws Exception {
+        int before = quoteCount();
+        mvc.perform(post(QUOTES).contentType(APPLICATION_JSON).content("{\"origin\":null}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("BAD_REQUEST"))
+                .andExpect(jsonPath("$.errors[*].field").value(contains("actualWeightKg", "destination", "heightCm",
+                        "lengthCm", "origin", "widthCm")))
+                .andExpect(jsonPath("$.errors[?(@.reason == 'required')]", hasSize(6)));
+        mvc.perform(post(QUOTES).contentType(APPLICATION_JSON).content(QUOTE.replace("01001000", "private-cep")))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_INPUT"))
+                .andExpect(jsonPath("$.errors", hasSize(1))).andExpect(jsonPath("$.errors[0].field").value("origin"))
+                .andExpect(jsonPath("$.errors[0].reason").value("invalid"))
+                .andExpect(content().string(not(containsString("private-cep"))))
+                .andExpect(content().string(not(containsString("13010000"))));
+        mvc.perform(post(QUOTES).contentType(APPLICATION_JSON).content("{}").accept(HAL_FORMS_JSON))
+                .andExpect(status().isBadRequest()).andExpect(content().bytes(new byte[0]));
+        assertThat(quoteCount()).isEqualTo(before);
+        verifyNoInteractions(provider);
+    }
+
+    @Test
+    void avoidsGuessingAFieldForUnreadableBodiesOrPackageConstraints() throws Exception {
+        int before = quoteCount();
+        for (String invalid : new String[]{"{", "{\"internal.path\":1}", QUOTE.replace("2.41", "true"),
+                QUOTE.replace("2.41", "1e-2049")}) {
+            mvc.perform(post(QUOTES).contentType(APPLICATION_JSON).content(invalid))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_BODY"))
+                    .andExpect(jsonPath("$.errors").doesNotExist())
+                    .andExpect(content().string(not(containsString("internal.path"))));
+        }
+        mvc.perform(post(QUOTES).contentType(APPLICATION_JSON).content(QUOTE.replace(":10", ":60")))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_INPUT"))
+                .andExpect(jsonPath("$.errors").doesNotExist());
+        mvc.perform(post(QUOTES).contentType(APPLICATION_JSON).content(" ".repeat(ApiRequestConverter.MAX_BYTES + 1)))
+                .andExpect(status().is(413)).andExpect(jsonPath("$.code").value("CONTENT_TOO_LARGE"))
+                .andExpect(jsonPath("$.errors").doesNotExist());
+        assertThat(quoteCount()).isEqualTo(before);
+        verifyNoInteractions(provider);
+    }
+
     private void reject(String body, int status) throws Exception {
         int count = quoteCount();
         mvc.perform(post(QUOTES).contentType(APPLICATION_JSON).content(body))

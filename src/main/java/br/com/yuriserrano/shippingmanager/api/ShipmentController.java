@@ -61,8 +61,8 @@ public class ShipmentController {
                     Single use prevents duplicate shipments, even after cancellation. POST is not idempotent.
                     """)
     public ResponseEntity<EntityModel<ShipmentAssembler.View>> create(@Valid @RequestBody Create command) {
-        var quoteId = ApiRequest.id(command.quoteId());
-        var method = ApiRequest.parse(() -> ShippingMethod.valueOf(command.method()));
+        var quoteId = ApiRequest.id("quoteId", command.quoteId());
+        var method = ApiRequest.parse("method", () -> ShippingMethod.valueOf(command.method()));
         var model = assembler.toModel(shipping.create(quoteId, method));
         return ResponseEntity.created(URI.create(model.getRequiredLink("self").getHref())).body(model);
     }
@@ -87,7 +87,7 @@ public class ShipmentController {
                     """)
     public EntityModel<ShipmentAssembler.View> transition(@PathVariable String id,
                                                          @Valid @RequestBody Transition command) {
-        var target = ApiRequest.parse(() -> ShipmentStatus.valueOf(command.status()));
+        var target = ApiRequest.parse("status", () -> ShipmentStatus.valueOf(command.status()));
         return assembler.toModel(shipping.transition(ApiRequest.id(id), target));
     }
 

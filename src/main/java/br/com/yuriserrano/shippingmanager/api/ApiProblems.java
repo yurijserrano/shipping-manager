@@ -2,6 +2,7 @@ package br.com.yuriserrano.shippingmanager.api;
 
 import java.net.URI;
 import java.util.Collections;
+import java.util.List;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpHeaders;
@@ -12,6 +13,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.ErrorResponse;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
@@ -37,8 +39,32 @@ class ApiProblems {
         ProblemDetail body = ProblemDetail.forStatusAndDetail(problem.status(), problem.detail());
         body.setType(URI.create("urn:shipping-manager:problem:" + problem.code()));
         body.setProperty("code", problem.code());
+        var errors = fieldErrors(failure);
+        if (!errors.isEmpty()) {
+            body.setProperty("errors", errors);
+        }
         body.setInstance(URI.create(request.getRequestURI()));
         return response.contentType(MediaType.APPLICATION_PROBLEM_JSON).body(body);
+    }
+
+    private record FieldIssue(String field, String reason) {
+    }
+
+    // Iterate a fixed public vocabulary, never serialize binding paths, rejected values or validator messages.
+    private static final List<String> FIELDS = List.of("actualWeightKg", "destination", "heightCm", "lengthCm",
+            "method", "origin", "quoteId", "status", "widthCm");
+
+    private static List<FieldIssue> fieldErrors(Exception failure) {
+        if (failure instanceof MethodArgumentNotValidException invalid
+                && invalid.getBindingResult().getTarget() instanceof ApiRequest) {
+            return FIELDS.stream().filter(field -> invalid.getBindingResult().getFieldErrors(field).stream()
+                            .anyMatch(error -> "NotNull".equals(error.getCode())))
+                    .limit(6).map(field -> new FieldIssue(field, "required")).toList();
+        }
+        if (failure instanceof ApiRequest.InvalidInput invalid && invalid.field != null && FIELDS.contains(invalid.field)) {
+            return List.of(new FieldIssue(invalid.field, "invalid"));
+        }
+        return List.of();
     }
 
     private static boolean acceptsProblem(HttpServletRequest request) {

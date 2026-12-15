@@ -448,12 +448,22 @@
     }
   },
   "validation": {
-    "detail": "Invalid request value.",
+    "detail": "Bad Request",
     "instance": "/api/v1/quotes",
     "status": 400,
     "title": "Bad Request",
+    "type": "urn:shipping-manager:problem:BAD_REQUEST",
+    "code": "BAD_REQUEST",
+    "errors": [{ "field": "origin", "reason": "required" }]
+  },
+  "invalidMethod": {
+    "detail": "Invalid request value.",
+    "instance": "/api/v1/shipments",
+    "status": 400,
+    "title": "Bad Request",
     "type": "urn:shipping-manager:problem:INVALID_INPUT",
-    "code": "INVALID_INPUT"
+    "code": "INVALID_INPUT",
+    "errors": [{ "field": "method", "reason": "invalid" }]
   },
   "missing": {
     "detail": "Shipment not found.",

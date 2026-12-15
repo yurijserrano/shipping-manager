@@ -99,8 +99,18 @@ class ShipmentApiTest extends ApiFixtures {
                             .content("{\"quoteId\":\"" + id + "\",\"method\":\"ECONOMY\",\"" + field + "\":1}"))
                     .andExpect(status().isBadRequest());
         }
-        create(id, "UNKNOWN").andExpect(status().isBadRequest());
-        create("abcd", "ECONOMY").andExpect(status().isBadRequest());
+        create(id, "UNKNOWN").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"))
+                .andExpect(jsonPath("$.errors[0].field").value("method"))
+                .andExpect(jsonPath("$.errors[0].reason").value("invalid"))
+                .andExpect(content().string(not(containsString("UNKNOWN"))));
+        create("abcd", "ECONOMY").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("quoteId"))
+                .andExpect(content().string(not(containsString("abcd"))));
+        mvc.perform(patch("/api/v1/shipments/" + UUID.randomUUID() + "/status")
+                        .contentType(APPLICATION_JSON).content("{\"status\":\"SECRET\"}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors[0].field").value("status"))
+                .andExpect(content().string(not(containsString("SECRET"))));
         create(UUID.randomUUID().toString(), "ECONOMY").andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/shipments/invalid")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/v1/shipments/" + UUID.randomUUID()))

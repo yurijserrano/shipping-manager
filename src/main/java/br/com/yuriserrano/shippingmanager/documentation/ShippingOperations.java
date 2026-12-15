@@ -10,6 +10,7 @@ import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.examples.Example;
 import io.swagger.v3.oas.models.headers.Header;
 import io.swagger.v3.oas.models.media.Content;
+import io.swagger.v3.oas.models.media.ArraySchema;
 import io.swagger.v3.oas.models.media.IntegerSchema;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.ObjectSchema;
@@ -44,11 +45,18 @@ final class ShippingOperations implements OpenApiCustomizer {
     @Override
     public void customise(OpenAPI api) {
         new ShippingSchemas(api.getComponents()).customize();
+        api.getComponents().addSchemas("FieldIssue", new ObjectSchema().additionalProperties(false)
+                .addProperty("field", new StringSchema().description("Public request body field name."))
+                .addProperty("reason", new StringSchema()._enum(List.of("required", "invalid")))
+                .required(List.of("field", "reason")));
         api.getComponents().addSchemas("Problem", new ObjectSchema()
                 .addProperty("type", new StringSchema().format("uri"))
                 .addProperty("title", new StringSchema()).addProperty("status", new IntegerSchema())
                 .addProperty("detail", new StringSchema()).addProperty("instance", new StringSchema().format("uri-reference"))
                 .addProperty("code", new StringSchema().description("Stable public identifier for the reported problem."))
+                .addProperty("errors", new ArraySchema().items(ref("FieldIssue")).minItems(1).maxItems(6)
+                        .description("Optional on 400. Sorted by field. required means missing or null, invalid means "
+                                + "a failed field conversion. Omitted for unreadable JSON and cross-field constraints."))
                 .required(List.of("type", "title", "status", "detail", "instance", "code")));
         api.getPaths().values().forEach(path -> path.readOperations().forEach(this::describe));
     }
@@ -117,8 +125,14 @@ final class ShippingOperations implements OpenApiCustomizer {
         }
         boolean hasParameters = operation.getParameters() != null && !operation.getParameters().isEmpty();
         if (operation.getRequestBody() != null || hasParameters) {
-            String invalid = operation.getRequestBody() == null ? "INVALID_INPUT." : "INVALID_INPUT, INVALID_BODY or BAD_REQUEST.";
-            error(responses, 400, invalid, operation.getOperationId().equals("registerQuote") ? "validation" : null);
+            String invalid = operation.getRequestBody() == null ? "INVALID_INPUT."
+                    : "INVALID_INPUT for values, INVALID_BODY for unreadable or structurally invalid JSON, "
+                    + "BAD_REQUEST for missing or null required fields. See optional errors.";
+            error(responses, 400, invalid, switch (operation.getOperationId()) {
+                case "registerQuote" -> "validation";
+                case "createShipment" -> "invalidMethod";
+                default -> null;
+            });
         }
         if (operation.getRequestBody() != null) {
             error(responses, 413, "CONTENT_TOO_LARGE. The request exceeds 64 KiB.");

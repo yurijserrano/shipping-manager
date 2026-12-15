@@ -35,8 +35,8 @@ public class QuoteController {
     @Operation(operationId = "registerQuote", tags = "Quotes", summary = "Register a quote for one package",
             description = "Resolves Brazilian postal codes through ViaCEP. Each successful POST creates a new 24-hour quote.")
     public ResponseEntity<EntityModel<QuoteAssembler.Quote>> register(@Valid @RequestBody QuoteRequest command) {
-        var origin = ApiRequest.parse(() -> new PostalCode(command.origin()));
-        var destination = ApiRequest.parse(() -> new PostalCode(command.destination()));
+        var origin = ApiRequest.parse("origin", () -> new PostalCode(command.origin()));
+        var destination = ApiRequest.parse("destination", () -> new PostalCode(command.destination()));
         var parcel = ApiRequest.parse(command::parcel);
         var model = assembler.toModel(shipping.register(origin, destination, parcel));
         return ResponseEntity.created(URI.create(model.getRequiredLink("self").getHref())).body(model);
