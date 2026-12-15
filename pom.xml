@@ -19,6 +19,8 @@
 
     <properties>
         <java.version>21</java.version>
+        <!-- Security fixes through 11.0.30. Remove once Boot manages this patch level or newer. -->
+        <tomcat.version>11.0.30</tomcat.version>
     </properties>
 
     <dependencyManagement>
