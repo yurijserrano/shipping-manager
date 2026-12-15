@@ -38,7 +38,9 @@ class DiscoveryTest {
                 .andExpect(jsonPath("$.methods").value(org.hamcrest.Matchers.contains("ECONOMY", "STANDARD", "EXPRESS")))
                 .andExpect(jsonPath("$._links.self.href").value("/api/v1/shipping-methods"))
                 .andExpect(jsonPath("$._links.up.href").value("/api/v1"))
-                .andExpect(jsonPath("$._templates").doesNotExist());
+                .andExpect(expected.equals(MediaTypes.HAL_FORMS_JSON_VALUE)
+                        ? jsonPath("$._templates.default.method").value("GET")
+                        : jsonPath("$._templates").doesNotExist());
     }
 
     @Test

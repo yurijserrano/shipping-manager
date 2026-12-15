@@ -104,7 +104,10 @@ class DocumentationHttpTest extends ApiFixtures {
         assertThat(updated.get("status")).isEqualTo(dispatched.get("status"));
         assertThat(updated.get("_templates")).isEqualTo(json.readTree(dispatched.get("_templates").toString()
                 .replace(dispatched.get("id").asString(), id)));
-        assertThat(get(quote.at("/_links/self/href").asString(), HAL_FORMS_JSON_VALUE).has("_templates")).isFalse();
+        var consumed = get(quote.at("/_links/self/href").asString(), HAL_FORMS_JSON_VALUE);
+        assertThat(consumed.at("/_templates/default/method").asString()).isEqualTo("GET");
+        assertThat(consumed.at("/_templates/default/target")).isEqualTo(quote.at("/_links/self/href"));
+        assertThat(consumed.get("_links").has("create-shipment")).isFalse();
 
         var conflict = exchange("POST", "/api/v1/shipments", "*/*", command, 409);
         assertThat(json.readTree(conflict.body())).isEqualTo(problem(create, "409"));

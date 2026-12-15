@@ -7,7 +7,7 @@
       "register-quote": { "href": "/api/v1/quotes" }
     },
     "_templates": {
-      "register-quote": {
+      "default": {
         "method": "POST",
         "target": "/api/v1/quotes",
         "contentType": "application/json",
@@ -47,6 +47,9 @@
     }
   },
   "catalog": {
+    "_templates": {
+      "default": { "method": "GET", "target": "/api/v1/shipping-methods", "properties": [] }
+    },
     "_links": {
       "self": { "href": "/api/v1/shipping-methods" },
       "up": { "href": "/api/v1" }
@@ -64,7 +67,7 @@
       "create-shipment": { "href": "/api/v1/shipments" }
     },
     "_templates": {
-      "create-shipment": {
+      "default": {
         "method": "POST",
         "target": "/api/v1/shipments",
         "contentType": "application/json",
@@ -119,7 +122,7 @@
       "create-shipment": { "href": "/api/v1/shipments" }
     },
     "_templates": {
-      "create-shipment": {
+      "default": {
         "method": "POST",
         "target": "/api/v1/shipments",
         "contentType": "application/json",
@@ -166,6 +169,9 @@
     "available": true
   },
   "expired": {
+    "_templates": {
+      "default": { "method": "GET", "target": "/api/v1/quotes/00000000-0000-4000-8000-000000000002", "properties": [] }
+    },
     "_links": {
       "self": { "href": "/api/v1/quotes/00000000-0000-4000-8000-000000000002" },
       "root": { "href": "/api/v1" }
@@ -189,6 +195,9 @@
     "available": false
   },
   "consumed": {
+    "_templates": {
+      "default": { "method": "GET", "target": "/api/v1/quotes/00000000-0000-4000-8000-000000000001", "properties": [] }
+    },
     "_links": {
       "self": { "href": "/api/v1/quotes/00000000-0000-4000-8000-000000000001" },
       "root": { "href": "/api/v1" }
@@ -221,7 +230,7 @@
       "change-status": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003/status" }
     },
     "_templates": {
-      "change-status": {
+      "default": {
         "method": "PATCH",
         "target": "/api/v1/shipments/00000000-0000-4000-8000-000000000003/status",
         "contentType": "application/json",
@@ -260,7 +269,7 @@
       "change-status": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003/status" }
     },
     "_templates": {
-      "change-status": {
+      "default": {
         "method": "PATCH",
         "target": "/api/v1/shipments/00000000-0000-4000-8000-000000000003/status",
         "contentType": "application/json",
@@ -290,6 +299,9 @@
     "createdAt": "2026-01-01T00:00:00.123456789Z"
   },
   "delivered": {
+    "_templates": {
+      "default": { "method": "GET", "target": "/api/v1/shipments/00000000-0000-4000-8000-000000000003", "properties": [] }
+    },
     "_links": {
       "self": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003" },
       "tracking": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003/tracking" },
@@ -306,6 +318,9 @@
     "createdAt": "2026-01-01T00:00:00.123456789Z"
   },
   "cancelled": {
+    "_templates": {
+      "default": { "method": "GET", "target": "/api/v1/shipments/00000000-0000-4000-8000-000000000004", "properties": [] }
+    },
     "_links": {
       "self": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000004" },
       "tracking": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000004/tracking" },
@@ -322,6 +337,9 @@
     "createdAt": "2026-01-01T00:00:00.123456789Z"
   },
   "tracking": {
+    "_templates": {
+      "default": { "method": "GET", "target": "/api/v1/shipments/00000000-0000-4000-8000-000000000003/tracking", "properties": [] }
+    },
     "_links": {
       "self": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003/tracking" },
       "shipment": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003" }
@@ -351,9 +369,15 @@
     ]
   },
   "firstPage": {
+    "_templates": {
+      "default": { "method": "GET", "target": "/api/v1/shipments?page=0&size=1", "properties": [] }
+    },
     "_embedded": {
       "shipments": [
         {
+          "_templates": {
+            "default": { "method": "GET", "target": "/api/v1/shipments/00000000-0000-4000-8000-000000000003", "properties": [] }
+          },
           "_links": {
             "self": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003" },
             "tracking": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003/tracking" },
@@ -385,9 +409,15 @@
     }
   },
   "filtered": {
+    "_templates": {
+      "default": { "method": "GET", "target": "/api/v1/shipments?status=CANCELLED&page=0&size=1", "properties": [] }
+    },
     "_embedded": {
       "shipments": [
         {
+          "_templates": {
+            "default": { "method": "GET", "target": "/api/v1/shipments/00000000-0000-4000-8000-000000000004", "properties": [] }
+          },
           "_links": {
             "self": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000004" },
             "tracking": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000004/tracking" },

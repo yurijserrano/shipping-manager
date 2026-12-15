@@ -65,11 +65,13 @@ class ShipmentApiTest extends ApiFixtures {
         mvc.perform(get(href).accept(HAL_FORMS_JSON)).andExpect(status().isOk())
                 .andExpect(content().contentType(HAL_FORMS_JSON))
                 .andExpect(jsonPath("$.available").value(false)).andExpect(jsonPath("$.used").value(used))
-                .andExpect(jsonPath("$._templates").doesNotExist()).andExpect(jsonPath("$._links.create-shipment").doesNotExist());
+                .andExpect(jsonPath("$._templates.default.method").value("GET"))
+                .andExpect(jsonPath("$._templates.default.target").value(href))
+                .andExpect(jsonPath("$._links.create-shipment").doesNotExist());
     }
 
     private void assertForm(JsonNode quote, String... methods) {
-        var form = quote.at("/_templates/create-shipment");
+        var form = quote.at("/_templates/default");
         assertThat(form.isObject()).as(quote.toString()).isTrue();
         assertThat(form.get("method").asString()).isEqualTo("POST");
         assertThat(form.get("target").asString()).isEqualTo("/api/v1/shipments");

@@ -2,6 +2,7 @@ package br.com.yuriserrano.shippingmanager.documentation;
 
 import java.math.BigDecimal;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -82,11 +83,19 @@ final class ShippingSchemas {
             requireFields(schemas.get(name));
         }
 
-        withForm("ApiRoot", "register-quote", true);
-        withForm("Quote", "create-shipment", false);
-        withForm("Shipment", "change-status", false);
-        schemas.put("ShipmentPage", page("Shipment"));
-        schemas.put("ShipmentPageForms", page("ShipmentForms"));
+        withForm("ApiRoot", "PostForm");
+        withForm("Catalog", "ReadForm");
+        withForm("History", "ReadForm");
+        withForm("Quote", null)
+                .addOneOfItem(variant("available", new BooleanSchema()._enum(List.of(true)), "PostForm"))
+                .addOneOfItem(variant("available", new BooleanSchema()._enum(List.of(false)), "ReadForm"));
+        withForm("Shipment", null)
+                .addOneOfItem(variant("status", new StringSchema()._enum(List.of("CREATED", "DISPATCHED",
+                        "IN_TRANSIT", "OUT_FOR_DELIVERY")), "PatchForm"))
+                .addOneOfItem(variant("status", new StringSchema()._enum(List.of("DELIVERED", "CANCELLED")), "ReadForm"));
+        schemas.put("ShipmentPage", page("Shipment").additionalProperties(false));
+        schemas.put("ShipmentPageForms", page("ShipmentForms").addProperty("_templates", ref("ReadForm"))
+                .addRequiredItem("_templates").additionalProperties(false));
     }
 
     private Schema<?> resource(String inferred, String name, String links, String conditional) {
@@ -134,21 +143,44 @@ final class ShippingSchemas {
                 .addProperty("required", new BooleanSchema()).addProperty("readOnly", new BooleanSchema())
                 .addProperty("value", new StringSchema().description("Include the fixed quote ID unchanged."))
                 .addProperty("options", ref("Choices")).required(List.of("name", "type", "required")));
-        schemas.put("Action", new ObjectSchema()
-                .addProperty("method", new StringSchema()._enum(List.of("POST", "PATCH")))
+        schemas.put("ReadForm", templates(new ObjectSchema().additionalProperties(false)
+                .addProperty("method", new StringSchema()._enum(List.of("GET")))
+                .addProperty("target", new StringSchema().format("uri-reference").description("Same URI as self."))
+                .addProperty("properties", array("FormField").maxItems(0))
+                .required(List.of("method", "target", "properties"))));
+        schemas.put("PostForm", mutation("POST"));
+        schemas.put("PatchForm", mutation("PATCH"));
+    }
+
+    private static Schema<?> mutation(String method) {
+        return templates(new ObjectSchema().additionalProperties(false)
+                .addProperty("method", new StringSchema()._enum(List.of(method)))
                 .addProperty("target", new StringSchema().format("uri-reference"))
                 .addProperty("contentType", new StringSchema()._enum(List.of("application/json")))
-                .addProperty("properties", array("FormField"))
+                .addProperty("properties", array("FormField").minItems(1))
                 .required(List.of("method", "target", "contentType", "properties")));
     }
 
-    private void withForm(String resource, String action, boolean always) {
-        var templates = new ObjectSchema().addProperty(action, ref("Action")).addRequiredItem(action);
-        var extension = new ObjectSchema().addProperty("_templates", templates);
-        if (always) {
-            extension.addRequiredItem("_templates");
-        }
-        schemas.put(resource + "Forms", new Schema<>().addAllOfItem(ref(resource)).addAllOfItem(extension));
+    private static Schema<?> templates(Schema<?> template) {
+        return new ObjectSchema().addProperty("default", template).addRequiredItem("default")
+                .additionalProperties(false);
+    }
+
+    private static Schema<?> variant(String field, Schema<?> condition, String form) {
+        return new ObjectSchema().addProperty(field, condition).addProperty("_templates", ref(form));
+    }
+
+    private Schema<?> withForm(String name, String form) {
+        Schema<?> plain = schemas.get(name);
+        plain.setAdditionalProperties(false);
+        var model = new ObjectSchema();
+        model.setProperties(new LinkedHashMap<>(plain.getProperties()));
+        model.setDescription(plain.getDescription());
+        model.addProperty("_templates", form == null ? new ObjectSchema() : ref(form));
+        model.setAdditionalProperties(false);
+        requireFields(model);
+        schemas.put(name + "Forms", model);
+        return model;
     }
 
     private static StringSchema names(Enum<?>[] values) {

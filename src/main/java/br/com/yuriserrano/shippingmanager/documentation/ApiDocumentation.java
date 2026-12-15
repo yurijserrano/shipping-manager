@@ -36,8 +36,10 @@ class ApiDocumentation {
                         up returns to discovery, collection opens the shipment list and first, prev, next, last
                         navigate pages. Application relations include root (discovery), shipping-methods (catalog),
                         shipments (list), quote (original terms), tracking (history) and shipment (parent).
-                        Follow register-quote, create-shipment and change-status using the matching HAL-FORMS
-                        template's method, target, contentType and properties. Submit fixed values unchanged.
+                        Each HAL-FORMS resource has one _templates.default. A GET targets self with no body.
+                        For POST or PATCH, match target to register-quote, create-shipment or change-status
+                        and use its method, contentType and properties. Submit fixed values unchanged.
+                        Pages have their own GET. Inspect each embedded shipment separately. HAL has no templates.
                         The quote's availability and historical options determine shipment creation. The current
                         shipment state determines transition choices. Expired or used quotes and terminal shipments
                         have no mutation controls. Controls are snapshots, not reservations. The server rechecks

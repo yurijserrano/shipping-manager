@@ -27,7 +27,7 @@ class QuoteApiTest extends ApiFixtures {
 
     @Test
     void advertisesAnExecutableFlatFormWithoutIntroducingGetQuotes() throws Exception {
-        String template = "$._templates.register-quote";
+        String template = "$._templates.default";
         mvc.perform(get("/api/v1").accept(HAL_FORMS_JSON))
                 .andExpect(jsonPath(template + ".target").value(QUOTES))
                 .andExpect(jsonPath(template + ".method").value("POST"))

@@ -22,7 +22,7 @@ import org.springframework.http.MediaType;
  */
 final class ActionModel<T> extends EntityModel<T> {
 
-    private Map<String, Template> templates = Map.of();
+    private Template mutation;
 
     ActionModel(T content, Link... links) {
         super(content, List.of(links));
@@ -37,22 +37,26 @@ final class ActionModel<T> extends EntityModel<T> {
             return new Property(property.getName(), property.getInputType(), property.isRequired(), field.value() != null,
                     field.value(), field.options());
         });
-        templates = Map.of(form.getName(), new Template(form.getHttpMethod().name(), form.getLink().getHref(),
-                form.getInput().getPrimaryMediaType().toString(), properties));
+        mutation = new Template(form.getHttpMethod().name(), form.getLink().getHref(),
+                form.getInput().getPrimaryMediaType().toString(), properties);
         // Publish the link once. Attaching the unmodified affordance would generate a second, generic template.
         add(target);
     }
 
     public Map<String, Template> templates() {
-        return templates;
+        return mutation == null ? readOnly(getRequiredLink("self")) : Map.of("default", mutation);
+    }
+
+    static Map<String, Template> readOnly(Link self) {
+        return Map.of("default", new Template("GET", self.getHref(), null, List.of()));
     }
 
     interface Forms {
         @JsonProperty("_templates")
-        @JsonInclude(JsonInclude.Include.NON_EMPTY)
         Map<String, Template> templates();
     }
 
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     record Template(String method, String target, String contentType, List<Property> properties) {
     }
 

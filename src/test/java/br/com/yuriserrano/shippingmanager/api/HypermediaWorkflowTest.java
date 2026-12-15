@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpMethod;
@@ -13,6 +14,7 @@ import tools.jackson.databind.JsonNode;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 import static org.springframework.hateoas.MediaTypes.HAL_FORMS_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
@@ -25,6 +27,7 @@ class HypermediaWorkflowTest extends ApiFixtures {
     void discoversAndExecutesTheEntireWorkflow(boolean cancel) throws Exception {
         var root = read("/api/v1");
         var catalog = read(href(root, "shipping-methods"));
+        assertReadOnly(catalog);
         assertThat(strings(catalog.get("methods"))).contains("STANDARD");
 
         var quote = submit(root, "register-quote", json.readTree(QUOTE), 201);
@@ -37,10 +40,10 @@ class HypermediaWorkflowTest extends ApiFixtures {
         var current = read(href(shipment, "self"));
         var history = new ArrayList<>(List.of("CREATED"));
 
-        // Choose a branch once. Follow the single advertised successor until the form disappears.
-        while (current.has("_templates")) {
+        // Choose a branch once. Follow the single advertised successor until only a GET remains.
+        while (current.at("/_templates/default/method").asString().equals("PATCH")) {
             assertThat(history.size()).isLessThan(6);
-            var options = strings(current.at("/_templates/change-status/properties/0/options/inline"));
+            var options = strings(current.at("/_templates/default/properties/0/options/inline"));
             if (history.size() > 1) {
                 assertThat(options).hasSize(1);
             }
@@ -51,9 +54,15 @@ class HypermediaWorkflowTest extends ApiFixtures {
             history.add(next);
         }
         assertThat(current.get("status").asString()).isEqualTo(cancel ? "CANCELLED" : "DELIVERED");
-        assertThat(read(href(current, "self")).has("_templates")).isFalse();
-        assertThat(read(href(current, "quote")).has("_templates")).isFalse();
+        assertReadOnly(current);
+        assertReadOnly(read(href(current, "self")));
+        assertReadOnly(read(href(current, "quote")));
+        var page = read(href(current, "collection") + "?status=" + current.get("status").asString() + "&size=1");
+        assertReadOnly(page);
+        assertThat(read(page.at("/_templates/default/target").asString())).isEqualTo(page);
+        assertReadOnly(page.at("/_embedded/shipments/0"));
         var tracking = read(href(current, "tracking"));
+        assertReadOnly(tracking);
         assertThat(href(tracking, "shipment")).isEqualTo(href(shipment, "self"));
         assertThat(tracking.get("events").values().stream().map(event -> event.get("status").asString()).toList())
                 .isEqualTo(history);
@@ -61,8 +70,30 @@ class HypermediaWorkflowTest extends ApiFixtures {
         verifyNoInteractions(provider);
     }
 
+    @Test
+    void followsAnExpiredQuoteWithoutOfferingCreation() throws Exception {
+        var quote = submit(read("/api/v1"), "register-quote", json.readTree(QUOTE), 201);
+        when(clock.instant()).thenReturn(NOW.plusSeconds(86400));
+        var expired = read(href(quote, "self"));
+        assertThat(expired.get("available").asBoolean()).isFalse();
+        assertReadOnly(expired);
+    }
+
+    static void assertReadOnly(JsonNode resource) {
+        assertThat(resource.get("_templates").propertyNames()).containsExactly("default");
+        var form = resource.at("/_templates/default");
+        assertThat(form.propertyNames()).containsExactlyInAnyOrder("method", "target", "properties");
+        assertThat(form.get("method").asString()).isEqualTo("GET");
+        assertThat(form.get("target")).isEqualTo(resource.at("/_links/self/href"));
+        assertThat(form.get("properties").isArray()).isTrue();
+        assertThat(form.get("properties").size()).isZero();
+        assertThat(resource.get("_links").propertyNames()).doesNotContain("change-status", "create-shipment");
+    }
+
     private JsonNode submit(JsonNode resource, String relation, JsonNode input, int expected) throws Exception {
-        var form = resource.get("_templates").get(relation);
+        assertThat(resource.get("_templates").propertyNames()).containsExactly("default");
+        var form = resource.at("/_templates/default");
+        assertThat(form.get("method").asString()).isEqualTo(expected == 201 ? "POST" : "PATCH");
         String target = form.get("target").asString();
         assertThat(target).isEqualTo(href(resource, relation));
         var payload = new LinkedHashMap<String, JsonNode>();

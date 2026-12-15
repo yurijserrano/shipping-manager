@@ -162,9 +162,24 @@ class OpenApiContractTest extends ApiFixtures {
             var resource = schemas.get(name);
             assertThat(resource.get("properties").has("_links")).isTrue();
             assertThat(resource.get("properties").has("_templates")).isFalse();
-            var extension = schemas.get(name + "Forms").at("/allOf/1");
-            assertThat(extension.get("properties").has("_templates")).isTrue();
-            assertThat(extension.has("required")).isFalse();
+            assertThat(schemas.get(name + "Forms").get("oneOf").size()).isEqualTo(2);
+        }
+        for (String name : List.of("ApiRoot", "Catalog", "Quote", "Shipment", "History", "ShipmentPage")) {
+            assertThat(schemas.get(name).get("additionalProperties").asBoolean()).isFalse();
+            var model = schemas.get(name + "Forms");
+            assertThat(model.get("properties").has("_templates")).isTrue();
+            assertThat(model.get("required").values().stream().map(JsonNode::asString)).contains("_templates");
+        }
+        for (String name : List.of("ReadForm", "PostForm", "PatchForm")) {
+            assertThat(schemas.at("/" + name + "/required/0").asString()).isEqualTo("default");
+        }
+        var read = schemas.at("/ReadForm/properties/default/properties");
+        assertThat(read.at("/method/enum/0").asString()).isEqualTo("GET");
+        assertThat(read.has("contentType")).isFalse();
+        assertThat(read.at("/properties/maxItems").asInt()).isZero();
+        for (String action : List.of("PostForm", "PatchForm")) {
+            assertThat(schemas.at("/" + action + "/properties/default/properties/method/enum/0").asString())
+                    .isEqualTo(action.equals("PostForm") ? "POST" : "PATCH");
         }
     }
 

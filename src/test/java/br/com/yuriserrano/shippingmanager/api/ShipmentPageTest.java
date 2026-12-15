@@ -8,6 +8,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.annotation.DirtiesContext;
 import tools.jackson.databind.JsonNode;
 
+import static br.com.yuriserrano.shippingmanager.api.HypermediaWorkflowTest.assertReadOnly;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 import static org.springframework.hateoas.MediaTypes.*;
@@ -31,6 +32,8 @@ class ShipmentPageTest extends ApiFixtures {
                 .andExpect(jsonPath("$._embedded.shipments").isEmpty()).andExpect(jsonPath("$._links.next").doesNotExist())
                 .andExpect(jsonPath("$._links.prev").doesNotExist());
 
+        assertReadOnly(body(mvc.perform(get(collection).accept(HAL_FORMS_JSON))));
+
         var cancelled = newShipment();
         assertThat(cancelled.at("/_links/collection/href").asString()).isEqualTo(collection);
         mvc.perform(patch(cancelled.at("/_links/self/href").asString() + "/status").contentType(APPLICATION_JSON)
@@ -49,6 +52,16 @@ class ShipmentPageTest extends ApiFixtures {
                 .andExpect(jsonPath("$.page.totalPages").value(1)).andExpect(jsonPath("$._links.next").doesNotExist())
                 .andExpect(jsonPath("$._links.prev").doesNotExist()).andExpect(jsonPath("$._embedded.shipments[0].id").value(latest))
                 .andExpect(jsonPath("$._embedded.shipments[0]._templates").doesNotExist());
+        var mixed = body(mvc.perform(get(collection).accept(HAL_FORMS_JSON)));
+        assertReadOnly(mixed);
+        for (var item : mixed.at("/_embedded/shipments")) {
+            if (item.get("status").asString().equals("CANCELLED")) {
+                assertReadOnly(item);
+            } else {
+                assertThat(item.at("/_templates/default/method").asString()).isEqualTo("PATCH");
+            }
+        }
+        assertThat(body(mvc.perform(get(collection))).toString()).doesNotContain("_templates");
         String next = href(0);
         for (int page = 0; page < 3; page++) {
             var result = mvc.perform(get(next).accept(HAL_FORMS_JSON)).andExpect(status().isOk())
@@ -57,12 +70,13 @@ class ShipmentPageTest extends ApiFixtures {
                     .andExpect(jsonPath("$.page.totalPages").value(3)).andExpect(jsonPath("$._links.first.href").value(href(0)))
                     .andExpect(jsonPath("$._links.self.href").value(href(page))).andExpect(jsonPath("$._links.last.href").value(href(2)));
             JsonNode resource = body(result);
+            assertReadOnly(resource);
             var items = resource.at("/_embedded/shipments");
             assertThat(items.size()).isEqualTo(2);
             for (int i = 0; i < 2; i++) {
                 String id = ids.get(2 * page + i);
                 assertThat(items.get(i).get("id").asString()).isEqualTo(id);
-                assertThat(items.get(i).at("/_templates/change-status/target").asString())
+                assertThat(items.get(i).at("/_templates/default/target").asString())
                         .isEqualTo(COLLECTION + "/" + id + "/status");
             }
             var links = resource.get("_links");
@@ -78,6 +92,9 @@ class ShipmentPageTest extends ApiFixtures {
                 assertThat(next).isEqualTo(href(page + 1));
             }
         }
+        var outside = body(mvc.perform(get("/local" + href(10)).contextPath("/local").accept(HAL_FORMS_JSON)));
+        assertReadOnly(outside);
+        assertThat(outside.at("/_templates/default/target").asString()).isEqualTo("/local" + href(10));
         mvc.perform(get(href(10))).andExpect(status().isOk()).andExpect(jsonPath("$._embedded.shipments").isEmpty())
                 .andExpect(jsonPath("$.page.number").value(10)).andExpect(jsonPath("$.page.totalElements").value(6))
                 .andExpect(jsonPath("$._links.last.href").value(href(2))).andExpect(jsonPath("$._links.prev").doesNotExist())

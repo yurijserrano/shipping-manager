@@ -44,7 +44,7 @@ public class DiscoveryController {
     @Operation(operationId = "listShippingMethods", tags = "Shipping Methods", summary = "List supported shipping methods",
             description = "The catalog lists general capabilities. Each quote contains its own eligible options.")
     public EntityModel<Catalog> methods() {
-        return EntityModel.of(new Catalog(shipping.methods().stream().map(Enum::name).toList()),
+        return new ActionModel<>(new Catalog(shipping.methods().stream().map(Enum::name).toList()),
                 link(methodOn(DiscoveryController.class).methods(), "self"),
                 link(methodOn(DiscoveryController.class).root(), "up"));
     }

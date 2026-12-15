@@ -3,6 +3,7 @@ package br.com.yuriserrano.shippingmanager.api;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.hateoas.EntityModel;
@@ -49,7 +50,7 @@ class ShipmentAssembler implements RepresentationModelAssembler<Shipment, Entity
         var items = result.items().stream().map(this::toModel).toList();
         var embedded = new EmbeddedWrappers(true).wrap(items, LinkRelation.of("shipments"));
         var metadata = new PagedModel.PageMetadata(query.size(), query.page(), result.total());
-        var model = PagedModel.of(List.of(embedded), metadata);
+        var model = new Page(embedded, metadata);
         long last = Math.max(0, metadata.getTotalPages() - 1);
         model.add(query.linkTo(query.page(), "self"), query.linkTo(0, "first"), query.linkTo(last, "last"));
         if (query.page() > 0 && query.page() <= metadata.getTotalPages()) {
@@ -61,9 +62,19 @@ class ShipmentAssembler implements RepresentationModelAssembler<Shipment, Entity
         return model;
     }
 
+    static final class Page extends PagedModel<EmbeddedWrapper> {
+        Page(EmbeddedWrapper shipments, PageMetadata metadata) {
+            super(List.of(shipments), metadata);
+        }
+
+        public Map<String, ActionModel.Template> templates() {
+            return ActionModel.readOnly(getRequiredLink("self"));
+        }
+    }
+
     EntityModel<History> history(UUID id, List<TrackingEvent> events) {
         var history = events.stream().map(event -> new Event(event.status().name(), event.occurredAt())).toList();
-        return EntityModel.of(new History(id, history),
+        return new ActionModel<>(new History(id, history),
                 link(methodOn(ShipmentController.class).tracking(id.toString()), "self"),
                 link(methodOn(ShipmentController.class).shipment(id.toString()), "shipment"));
     }

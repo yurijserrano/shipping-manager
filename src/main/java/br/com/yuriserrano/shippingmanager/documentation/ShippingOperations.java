@@ -133,13 +133,13 @@ final class ShippingOperations implements OpenApiCustomizer {
 
     private void success(ApiResponses responses, int status, String schema, String... names) {
         var hal = new MediaType().schema(ref(schema));
-        boolean hasActions = !schema.equals("Catalog") && !schema.equals("History");
-        var forms = new MediaType().schema(ref(hasActions ? schema + "Forms" : schema));
+        var forms = new MediaType().schema(ref(schema + "Forms"));
         for (String name : names) {
             ObjectNode example = (ObjectNode) examples.required(name);
             forms.addExamples(name, new Example().value(example));
             var plain = example.deepCopy();
             plain.remove("_templates");
+            plain.at("/_embedded/shipments").forEach(item -> ((ObjectNode) item).remove("_templates"));
             hal.addExamples(name, new Example().value(plain));
         }
         var response = response(status == 201 ? "Created." : "Successful retrieval or update.")
