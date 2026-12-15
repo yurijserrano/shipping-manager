@@ -14,6 +14,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 
 import br.com.yuriserrano.shippingmanager.application.PostalCodeLookupException;
 import br.com.yuriserrano.shippingmanager.application.ShipmentException;
@@ -63,14 +64,23 @@ class ApiProblems {
                         new Problem(HttpStatus.BAD_GATEWAY, code, "Invalid postal code service response.");
             };
         }
-        if (failure instanceof ShipmentException shipment
-                && shipment.reason() == ShipmentException.Reason.QUOTE_NOT_FOUND) {
-            return new Problem(HttpStatus.NOT_FOUND, shipment.reason().name(), "Quote not found.");
+        if (failure instanceof ShipmentException shipment) {
+            String code = shipment.reason().name();
+            return switch (shipment.reason()) {
+                case QUOTE_NOT_FOUND -> new Problem(HttpStatus.NOT_FOUND, code, "Quote not found.");
+                case SHIPMENT_NOT_FOUND -> new Problem(HttpStatus.NOT_FOUND, code, "Shipment not found.");
+                case QUOTE_EXPIRED -> new Problem(HttpStatus.CONFLICT, code, "Quote has expired.");
+                case QUOTE_ALREADY_USED -> new Problem(HttpStatus.CONFLICT, code, "Quote has already been used.");
+                case METHOD_UNAVAILABLE -> new Problem(HttpStatus.UNPROCESSABLE_CONTENT, code,
+                        "Method unavailable for this quote.");
+                case INVALID_INPUT -> new Problem(HttpStatus.BAD_REQUEST, code, "Invalid shipment request.");
+                case CLOCK_REGRESSION, INCONSISTENT_HISTORY -> internalError();
+            };
         }
         if (failure instanceof HttpMessageNotReadableException) {
             return new Problem(HttpStatus.BAD_REQUEST, "INVALID_BODY", "Expected a valid JSON request object.");
         }
-        if (failure instanceof org.springframework.web.server.ResponseStatusException status
+        if (failure instanceof ResponseStatusException status
                 && status.getStatusCode().value() == 400) {
             return new Problem(HttpStatus.BAD_REQUEST, "INVALID_INPUT", "Invalid request value.");
         }
@@ -78,6 +88,10 @@ class ApiProblems {
             var status = HttpStatus.valueOf(error.getStatusCode().value());
             return new Problem(status, status.name(), status.getReasonPhrase());
         }
+        return internalError();
+    }
+
+    private static Problem internalError() {
         return new Problem(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "The operation could not be completed.");
     }
 

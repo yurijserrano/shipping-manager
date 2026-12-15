@@ -26,7 +26,8 @@ class ApiConfiguration extends OncePerRequestFilter {
 
     @Bean
     HalFormsConfiguration forms() {
-        return new HalFormsConfiguration().withDefaultSingleTemplate(false);
+        return new HalFormsConfiguration().withDefaultSingleTemplate(false)
+                .withMapperBuilderCustomizer(builder -> builder.addMixIn(ActionModel.class, ActionModel.Forms.class));
     }
 
     // Only publish origin-relative references, including the servlet context path.

@@ -8,6 +8,7 @@ import java.util.UUID;
 
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.server.RepresentationModelAssembler;
+import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
 
 import br.com.yuriserrano.shippingmanager.domain.ShippingQuote;
@@ -33,9 +34,19 @@ class QuoteAssembler implements RepresentationModelAssembler<ShippingQuote, Enti
                 parcel.actualWeightKg(), parcel.lengthCm(), parcel.widthCm(), parcel.heightCm(),
                 quote.chargeableWeightKg(), options, quote.createdAt(), quote.expiresAt(), quote.used(),
                 quote.canCreateShipmentAt(clock.instant()));
-        return EntityModel.of(view,
+        var model = new ActionModel<>(view,
                 link(methodOn(QuoteController.class).quote(view.id().toString()), "self"),
                 link(methodOn(DiscoveryController.class).root(), "root"));
+        if (view.available()) {
+            var create = link(methodOn(ShipmentController.class).create(null), "create-shipment");
+            model.action(create, HttpMethod.POST, ShipmentController.Create.class,
+                    name -> switch (name) {
+                        case "quoteId" -> ActionModel.Field.fixed(view.id().toString());
+                        case "method" -> ActionModel.Field.choice(options.stream().map(Option::method).toList());
+                        default -> throw new IllegalStateException("Unknown shipment input");
+                    });
+        }
+        return model;
     }
 
     record Quote(UUID id, String origin, String destination, String zone,

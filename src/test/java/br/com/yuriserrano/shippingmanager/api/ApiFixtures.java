@@ -63,4 +63,13 @@ abstract class ApiFixtures {
     int quoteCount() {
         return jdbc.queryForObject("select count(*) from shipping_quote", Integer.class);
     }
+
+    ResultActions create(String id, String method) throws Exception {
+        return mvc.perform(post("/api/v1/shipments").contentType(APPLICATION_JSON)
+                .content(json.writeValueAsString(java.util.Map.of("quoteId", id, "method", method))));
+    }
+
+    JsonNode newShipment() throws Exception {
+        return body(create(register("2.41").get("id").asString(), "STANDARD").andExpect(status().isCreated()));
+    }
 }
