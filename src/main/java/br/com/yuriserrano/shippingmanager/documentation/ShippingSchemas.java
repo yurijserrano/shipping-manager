@@ -1,0 +1,167 @@
+package br.com.yuriserrano.shippingmanager.documentation;
+
+import java.math.BigDecimal;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+
+import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.media.ArraySchema;
+import io.swagger.v3.oas.models.media.BooleanSchema;
+import io.swagger.v3.oas.models.media.IntegerSchema;
+import io.swagger.v3.oas.models.media.NumberSchema;
+import io.swagger.v3.oas.models.media.ObjectSchema;
+import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.media.StringSchema;
+
+import br.com.yuriserrano.shippingmanager.domain.ShipmentStatus;
+import br.com.yuriserrano.shippingmanager.domain.ShippingMethod;
+import br.com.yuriserrano.shippingmanager.domain.ShippingZone;
+
+/** Retain inferred DTO fields and replace framework wrappers with their serialized HAL shapes. */
+final class ShippingSchemas {
+
+    private final Map<String, Schema> schemas;
+
+    ShippingSchemas(Components components) {
+        schemas = components.getSchemas();
+    }
+
+    void customize() {
+        schemas.remove("MultiValueMapStringString");
+        schemas.remove("EmbeddedWrapper");
+        schemas.remove("PagedModelEmbeddedWrapper");
+        schemas.put("ShippingMethod", names(ShippingMethod.values()));
+        schemas.put("ShipmentStatus", names(ShipmentStatus.values())
+                .description("Recognized names. Only the choices in the current change-status form are available."));
+        commands();
+        forms();
+        resources();
+    }
+
+    private void commands() {
+        var quote = schemas.get("QuoteRequest");
+        quote.additionalProperties(false).description("""
+                One package. Dimensions must total at most 200 cm. Volumetric kg = length × width × height / 6000.
+                Round the greater of actual and volumetric kg upward to 0.1 kg, preserving exact multiples.
+                Chargeable weight cannot exceed 30 kg. EXPRESS requires at most 10 chargeable kg and no side over 60 cm.
+                """);
+        for (String key : List.of("origin", "destination")) {
+            quote.addProperty(key, new StringSchema().pattern("^[0-9]{8}$")
+                    .description("Brazilian CEP. Send eight digits as a string to preserve leading zeros."));
+        }
+        quote.addProperty("actualWeightKg", new NumberSchema().exclusiveMinimumValue(BigDecimal.ZERO)
+                .maximum(BigDecimal.valueOf(30)).description("Exact decimal kilograms, greater than zero."));
+        for (String name : List.of("lengthCm", "widthCm", "heightCm")) {
+            quote.addProperty(name, new NumberSchema().minimum(BigDecimal.ONE)
+                    .maximum(BigDecimal.valueOf(100)).description("Exact decimal centimeters."));
+        }
+        schemas.get("Create").additionalProperties(false)
+                .addProperty("quoteId", new StringSchema().format("uuid").description("Replace with your available quote ID."))
+                .addProperty("method", ref("ShippingMethod"));
+        schemas.get("Transition").additionalProperties(false).addProperty("status", ref("ShipmentStatus"));
+    }
+
+    private void resources() {
+        resource("RepresentationModelObject", "ApiRoot", "self shipping-methods shipments register-quote", null);
+        resource("EntityModelCatalog", "Catalog", "self up", null)
+                .addProperty("methods", array("ShippingMethod"));
+        resource("EntityModelQuote", "Quote", "self root", "create-shipment")
+                .addProperty("zone", names(ShippingZone.values()))
+                .description("Original package and options. Available only from creation until expiry (exclusive) and before use.");
+        resource("EntityModelView", "Shipment", "self quote tracking collection", "change-status")
+                .addProperty("method", ref("ShippingMethod")).addProperty("status", ref("ShipmentStatus"));
+        resource("EntityModelHistory", "History", "self shipment", null);
+        schemas.get("Option").addProperty("method", ref("ShippingMethod"));
+        schemas.get("Event").addProperty("status", ref("ShipmentStatus"));
+        for (String name : List.of("Option", "Shipment")) {
+            schemas.get(name).addProperty("currency", new StringSchema()._enum(List.of("BRL")))
+                    .addProperty("price", new NumberSchema().description("Historical price in reais, exact to the centavo."));
+        }
+        for (String name : List.of("Option", "Event", "PageMetadata")) {
+            requireFields(schemas.get(name));
+        }
+
+        withForm("ApiRoot", "register-quote", true);
+        withForm("Quote", "create-shipment", false);
+        withForm("Shipment", "change-status", false);
+        schemas.put("ShipmentPage", page("Shipment"));
+        schemas.put("ShipmentPageForms", page("ShipmentForms"));
+    }
+
+    private Schema<?> resource(String inferred, String name, String links, String conditional) {
+        Schema<?> model = schemas.remove(inferred);
+        model.getProperties().remove("links");
+        var relations = links(links);
+        if (conditional != null) {
+            relations.addProperty(conditional, ref("Link"));
+        }
+        model.addProperty("_links", relations);
+        requireFields(model);
+        schemas.put(name, model);
+        return model;
+    }
+
+    private static void requireFields(Schema<?> model) {
+        model.setRequired(List.copyOf(model.getProperties().keySet()));
+    }
+
+    private static Schema<?> page(String item) {
+        return new ObjectSchema()
+                .addProperty("page", ref("PageMetadata"))
+                .addProperty("_embedded", new ObjectSchema().addProperty("shipments", array(item)).addRequiredItem("shipments"))
+                .addProperty("_links", links("self first last").addProperty("prev", ref("Link")).addProperty("next", ref("Link")))
+                .required(List.of("page", "_embedded", "_links"));
+    }
+
+    private static Schema<?> links(String names) {
+        var links = new ObjectSchema();
+        for (String name : names.split(" ")) {
+            links.addProperty(name, ref("Link")).addRequiredItem(name);
+        }
+        return links;
+    }
+
+    private void forms() {
+        schemas.put("Link", new ObjectSchema().addProperty("href", new StringSchema().format("uri-reference"))
+                .addRequiredItem("href").description("Origin-relative URI. Follow links rather than constructing identifiers."));
+        schemas.put("Choices", new ObjectSchema()
+                .addProperty("inline", new ArraySchema().items(new StringSchema()))
+                .addProperty("minItems", new IntegerSchema()).addProperty("maxItems", new IntegerSchema())
+                .required(List.of("inline", "minItems", "maxItems")).description("Choose exactly one listed value."));
+        schemas.put("FormField", new ObjectSchema()
+                .addProperty("name", new StringSchema()).addProperty("type", new StringSchema()._enum(List.of("text", "number")))
+                .addProperty("required", new BooleanSchema()).addProperty("readOnly", new BooleanSchema())
+                .addProperty("value", new StringSchema().description("Include the fixed quote ID unchanged."))
+                .addProperty("options", ref("Choices")).required(List.of("name", "type", "required")));
+        schemas.put("Action", new ObjectSchema()
+                .addProperty("method", new StringSchema()._enum(List.of("POST", "PATCH")))
+                .addProperty("target", new StringSchema().format("uri-reference"))
+                .addProperty("contentType", new StringSchema()._enum(List.of("application/json")))
+                .addProperty("properties", array("FormField"))
+                .required(List.of("method", "target", "contentType", "properties")));
+    }
+
+    private void withForm(String resource, String action, boolean always) {
+        var templates = new ObjectSchema().addProperty(action, ref("Action")).addRequiredItem(action);
+        var extension = new ObjectSchema().addProperty("_templates", templates);
+        if (always) {
+            extension.addRequiredItem("_templates");
+        }
+        schemas.put(resource + "Forms", new Schema<>().addAllOfItem(ref(resource)).addAllOfItem(extension));
+    }
+
+    private static StringSchema names(Enum<?>[] values) {
+        var schema = new StringSchema();
+        schema.setEnum(Arrays.stream(values).map(Enum::name).toList());
+        return schema;
+    }
+
+    private static Schema<?> array(String item) {
+        return new ArraySchema().items(ref(item));
+    }
+
+    static Schema<?> ref(String name) {
+        return new Schema<>().$ref("#/components/schemas/" + name);
+    }
+}

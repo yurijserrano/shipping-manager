@@ -1,0 +1,460 @@
+{
+  "discovery": {
+    "_links": {
+      "self": { "href": "/api/v1" },
+      "shipping-methods": { "href": "/api/v1/shipping-methods" },
+      "shipments": { "href": "/api/v1/shipments" },
+      "register-quote": { "href": "/api/v1/quotes" }
+    },
+    "_templates": {
+      "register-quote": {
+        "method": "POST",
+        "target": "/api/v1/quotes",
+        "contentType": "application/json",
+        "properties": [
+          {
+            "name": "actualWeightKg",
+            "type": "number",
+            "required": true
+          },
+          {
+            "name": "destination",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "heightCm",
+            "type": "number",
+            "required": true
+          },
+          {
+            "name": "lengthCm",
+            "type": "number",
+            "required": true
+          },
+          {
+            "name": "origin",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "widthCm",
+            "type": "number",
+            "required": true
+          }
+        ]
+      }
+    }
+  },
+  "catalog": {
+    "_links": {
+      "self": { "href": "/api/v1/shipping-methods" },
+      "up": { "href": "/api/v1" }
+    },
+    "methods": [
+      "ECONOMY",
+      "STANDARD",
+      "EXPRESS"
+    ]
+  },
+  "available": {
+    "_links": {
+      "self": { "href": "/api/v1/quotes/00000000-0000-4000-8000-000000000001" },
+      "root": { "href": "/api/v1" },
+      "create-shipment": { "href": "/api/v1/shipments" }
+    },
+    "_templates": {
+      "create-shipment": {
+        "method": "POST",
+        "target": "/api/v1/shipments",
+        "contentType": "application/json",
+        "properties": [
+          {
+            "name": "method",
+            "type": "text",
+            "required": true,
+            "options": {
+              "inline": [
+                "ECONOMY",
+                "STANDARD",
+                "EXPRESS"
+              ],
+              "maxItems": 1,
+              "minItems": 1
+            }
+          },
+          {
+            "name": "quoteId",
+            "type": "text",
+            "required": true,
+            "readOnly": true,
+            "value": "00000000-0000-4000-8000-000000000001"
+          }
+        ]
+      }
+    },
+    "id": "00000000-0000-4000-8000-000000000001",
+    "origin": "01001000",
+    "destination": "13010000",
+    "zone": "REGIONAL",
+    "actualWeightKg": 2.41,
+    "lengthCm": 10,
+    "widthCm": 10,
+    "heightCm": 10,
+    "chargeableWeightKg": 2.5,
+    "options": [
+      { "method": "ECONOMY", "price": 18.00, "currency": "BRL", "estimatedBusinessDays": 5 },
+      { "method": "STANDARD", "price": 27.50, "currency": "BRL", "estimatedBusinessDays": 3 },
+      { "method": "EXPRESS", "price": 44.50, "currency": "BRL", "estimatedBusinessDays": 2 }
+    ],
+    "createdAt": "2026-01-01T00:00:00.123456789Z",
+    "expiresAt": "2026-01-02T00:00:00.123456789Z",
+    "used": false,
+    "available": true
+  },
+  "withoutExpress": {
+    "_links": {
+      "self": { "href": "/api/v1/quotes/00000000-0000-4000-8000-000000000002" },
+      "root": { "href": "/api/v1" },
+      "create-shipment": { "href": "/api/v1/shipments" }
+    },
+    "_templates": {
+      "create-shipment": {
+        "method": "POST",
+        "target": "/api/v1/shipments",
+        "contentType": "application/json",
+        "properties": [
+          {
+            "name": "method",
+            "type": "text",
+            "required": true,
+            "options": {
+              "inline": [
+                "ECONOMY",
+                "STANDARD"
+              ],
+              "maxItems": 1,
+              "minItems": 1
+            }
+          },
+          {
+            "name": "quoteId",
+            "type": "text",
+            "required": true,
+            "readOnly": true,
+            "value": "00000000-0000-4000-8000-000000000002"
+          }
+        ]
+      }
+    },
+    "id": "00000000-0000-4000-8000-000000000002",
+    "origin": "01001000",
+    "destination": "13010000",
+    "zone": "REGIONAL",
+    "actualWeightKg": 11,
+    "lengthCm": 10,
+    "widthCm": 10,
+    "heightCm": 10,
+    "chargeableWeightKg": 11,
+    "options": [
+      { "method": "ECONOMY", "price": 35.00, "currency": "BRL", "estimatedBusinessDays": 5 },
+      { "method": "STANDARD", "price": 53.00, "currency": "BRL", "estimatedBusinessDays": 3 }
+    ],
+    "createdAt": "2026-01-01T00:00:00.123456789Z",
+    "expiresAt": "2026-01-02T00:00:00.123456789Z",
+    "used": false,
+    "available": true
+  },
+  "expired": {
+    "_links": {
+      "self": { "href": "/api/v1/quotes/00000000-0000-4000-8000-000000000002" },
+      "root": { "href": "/api/v1" }
+    },
+    "id": "00000000-0000-4000-8000-000000000002",
+    "origin": "01001000",
+    "destination": "13010000",
+    "zone": "REGIONAL",
+    "actualWeightKg": 11,
+    "lengthCm": 10,
+    "widthCm": 10,
+    "heightCm": 10,
+    "chargeableWeightKg": 11,
+    "options": [
+      { "method": "ECONOMY", "price": 35.00, "currency": "BRL", "estimatedBusinessDays": 5 },
+      { "method": "STANDARD", "price": 53.00, "currency": "BRL", "estimatedBusinessDays": 3 }
+    ],
+    "createdAt": "2026-01-01T00:00:00.123456789Z",
+    "expiresAt": "2026-01-02T00:00:00.123456789Z",
+    "used": false,
+    "available": false
+  },
+  "consumed": {
+    "_links": {
+      "self": { "href": "/api/v1/quotes/00000000-0000-4000-8000-000000000001" },
+      "root": { "href": "/api/v1" }
+    },
+    "id": "00000000-0000-4000-8000-000000000001",
+    "origin": "01001000",
+    "destination": "13010000",
+    "zone": "REGIONAL",
+    "actualWeightKg": 2.41,
+    "lengthCm": 10,
+    "widthCm": 10,
+    "heightCm": 10,
+    "chargeableWeightKg": 2.5,
+    "options": [
+      { "method": "ECONOMY", "price": 18.00, "currency": "BRL", "estimatedBusinessDays": 5 },
+      { "method": "STANDARD", "price": 27.50, "currency": "BRL", "estimatedBusinessDays": 3 },
+      { "method": "EXPRESS", "price": 44.50, "currency": "BRL", "estimatedBusinessDays": 2 }
+    ],
+    "createdAt": "2026-01-01T00:00:00.123456789Z",
+    "expiresAt": "2026-01-02T00:00:00.123456789Z",
+    "used": true,
+    "available": false
+  },
+  "created": {
+    "_links": {
+      "self": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003" },
+      "tracking": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003/tracking" },
+      "collection": { "href": "/api/v1/shipments" },
+      "quote": { "href": "/api/v1/quotes/00000000-0000-4000-8000-000000000001" },
+      "change-status": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003/status" }
+    },
+    "_templates": {
+      "change-status": {
+        "method": "PATCH",
+        "target": "/api/v1/shipments/00000000-0000-4000-8000-000000000003/status",
+        "contentType": "application/json",
+        "properties": [
+          {
+            "name": "status",
+            "type": "text",
+            "required": true,
+            "options": {
+              "inline": [
+                "DISPATCHED",
+                "CANCELLED"
+              ],
+              "maxItems": 1,
+              "minItems": 1
+            }
+          }
+        ]
+      }
+    },
+    "id": "00000000-0000-4000-8000-000000000003",
+    "quoteId": "00000000-0000-4000-8000-000000000001",
+    "method": "STANDARD",
+    "price": 27.50,
+    "currency": "BRL",
+    "estimatedBusinessDays": 3,
+    "status": "CREATED",
+    "createdAt": "2026-01-01T00:00:00.123456789Z"
+  },
+  "dispatched": {
+    "_links": {
+      "self": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003" },
+      "tracking": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003/tracking" },
+      "collection": { "href": "/api/v1/shipments" },
+      "quote": { "href": "/api/v1/quotes/00000000-0000-4000-8000-000000000001" },
+      "change-status": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003/status" }
+    },
+    "_templates": {
+      "change-status": {
+        "method": "PATCH",
+        "target": "/api/v1/shipments/00000000-0000-4000-8000-000000000003/status",
+        "contentType": "application/json",
+        "properties": [
+          {
+            "name": "status",
+            "type": "text",
+            "required": true,
+            "options": {
+              "inline": [
+                "IN_TRANSIT"
+              ],
+              "maxItems": 1,
+              "minItems": 1
+            }
+          }
+        ]
+      }
+    },
+    "id": "00000000-0000-4000-8000-000000000003",
+    "quoteId": "00000000-0000-4000-8000-000000000001",
+    "method": "STANDARD",
+    "price": 27.50,
+    "currency": "BRL",
+    "estimatedBusinessDays": 3,
+    "status": "DISPATCHED",
+    "createdAt": "2026-01-01T00:00:00.123456789Z"
+  },
+  "delivered": {
+    "_links": {
+      "self": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003" },
+      "tracking": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003/tracking" },
+      "collection": { "href": "/api/v1/shipments" },
+      "quote": { "href": "/api/v1/quotes/00000000-0000-4000-8000-000000000001" }
+    },
+    "id": "00000000-0000-4000-8000-000000000003",
+    "quoteId": "00000000-0000-4000-8000-000000000001",
+    "method": "STANDARD",
+    "price": 27.50,
+    "currency": "BRL",
+    "estimatedBusinessDays": 3,
+    "status": "DELIVERED",
+    "createdAt": "2026-01-01T00:00:00.123456789Z"
+  },
+  "cancelled": {
+    "_links": {
+      "self": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000004" },
+      "tracking": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000004/tracking" },
+      "collection": { "href": "/api/v1/shipments" },
+      "quote": { "href": "/api/v1/quotes/00000000-0000-4000-8000-000000000005" }
+    },
+    "id": "00000000-0000-4000-8000-000000000004",
+    "quoteId": "00000000-0000-4000-8000-000000000005",
+    "method": "ECONOMY",
+    "price": 15.00,
+    "currency": "BRL",
+    "estimatedBusinessDays": 5,
+    "status": "CANCELLED",
+    "createdAt": "2026-01-01T00:00:00.123456789Z"
+  },
+  "tracking": {
+    "_links": {
+      "self": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003/tracking" },
+      "shipment": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003" }
+    },
+    "shipmentId": "00000000-0000-4000-8000-000000000003",
+    "events": [
+      {
+        "status": "CREATED",
+        "occurredAt": "2026-01-01T00:00:00.123456789Z"
+      },
+      {
+        "status": "DISPATCHED",
+        "occurredAt": "2026-01-01T00:00:00.123456789Z"
+      },
+      {
+        "status": "IN_TRANSIT",
+        "occurredAt": "2026-01-01T00:00:00.123456789Z"
+      },
+      {
+        "status": "OUT_FOR_DELIVERY",
+        "occurredAt": "2026-01-01T00:00:00.123456789Z"
+      },
+      {
+        "status": "DELIVERED",
+        "occurredAt": "2026-01-01T00:00:00.123456789Z"
+      }
+    ]
+  },
+  "firstPage": {
+    "_embedded": {
+      "shipments": [
+        {
+          "_links": {
+            "self": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003" },
+            "tracking": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003/tracking" },
+            "collection": { "href": "/api/v1/shipments" },
+            "quote": { "href": "/api/v1/quotes/00000000-0000-4000-8000-000000000001" }
+          },
+          "id": "00000000-0000-4000-8000-000000000003",
+          "quoteId": "00000000-0000-4000-8000-000000000001",
+          "method": "STANDARD",
+          "price": 27.50,
+          "currency": "BRL",
+          "estimatedBusinessDays": 3,
+          "status": "DELIVERED",
+          "createdAt": "2026-01-01T00:00:00.123456789Z"
+        }
+      ]
+    },
+    "_links": {
+      "self": { "href": "/api/v1/shipments?page=0&size=1" },
+      "first": { "href": "/api/v1/shipments?page=0&size=1" },
+      "last": { "href": "/api/v1/shipments?page=1&size=1" },
+      "next": { "href": "/api/v1/shipments?page=1&size=1" }
+    },
+    "page": {
+      "number": 0,
+      "size": 1,
+      "totalElements": 2,
+      "totalPages": 2
+    }
+  },
+  "filtered": {
+    "_embedded": {
+      "shipments": [
+        {
+          "_links": {
+            "self": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000004" },
+            "tracking": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000004/tracking" },
+            "collection": { "href": "/api/v1/shipments" },
+            "quote": { "href": "/api/v1/quotes/00000000-0000-4000-8000-000000000005" }
+          },
+          "id": "00000000-0000-4000-8000-000000000004",
+          "quoteId": "00000000-0000-4000-8000-000000000005",
+          "method": "ECONOMY",
+          "price": 15.00,
+          "currency": "BRL",
+          "estimatedBusinessDays": 5,
+          "status": "CANCELLED",
+          "createdAt": "2026-01-01T00:00:00.123456789Z"
+        }
+      ]
+    },
+    "_links": {
+      "self": { "href": "/api/v1/shipments?status=CANCELLED&page=0&size=1" },
+      "first": { "href": "/api/v1/shipments?status=CANCELLED&page=0&size=1" },
+      "last": { "href": "/api/v1/shipments?status=CANCELLED&page=0&size=1" }
+    },
+    "page": {
+      "number": 0,
+      "size": 1,
+      "totalElements": 1,
+      "totalPages": 1
+    }
+  },
+  "validation": {
+    "detail": "Invalid request value.",
+    "instance": "/api/v1/quotes",
+    "status": 400,
+    "title": "Bad Request",
+    "type": "urn:shipping-manager:problem:INVALID_INPUT",
+    "code": "INVALID_INPUT"
+  },
+  "missing": {
+    "detail": "Shipment not found.",
+    "instance": "/api/v1/shipments/00000000-0000-0000-0000-000000000000",
+    "status": 404,
+    "title": "Not Found",
+    "type": "urn:shipping-manager:problem:SHIPMENT_NOT_FOUND",
+    "code": "SHIPMENT_NOT_FOUND"
+  },
+  "conflict": {
+    "detail": "Quote has already been used.",
+    "instance": "/api/v1/shipments",
+    "status": 409,
+    "title": "Conflict",
+    "type": "urn:shipping-manager:problem:QUOTE_ALREADY_USED",
+    "code": "QUOTE_ALREADY_USED"
+  },
+  "timeout": {
+    "detail": "Postal code service unavailable.",
+    "instance": "/api/v1/quotes",
+    "status": 503,
+    "title": "Service Unavailable",
+    "type": "urn:shipping-manager:problem:POSTAL_CODE_RESPONSE_TIMEOUT",
+    "code": "POSTAL_CODE_RESPONSE_TIMEOUT"
+  },
+  "internal": {
+    "detail": "The operation could not be completed.",
+    "instance": "/api/v1/shipments",
+    "status": 500,
+    "title": "Internal Server Error",
+    "type": "urn:shipping-manager:problem:INTERNAL_ERROR",
+    "code": "INTERNAL_ERROR"
+  }
+}

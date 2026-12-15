@@ -2,6 +2,7 @@ package br.com.yuriserrano.shippingmanager.api;
 
 import java.net.URI;
 
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.MediaTypes;
@@ -31,6 +32,8 @@ public class QuoteController {
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(operationId = "registerQuote", tags = "Quotes", summary = "Register a quote for one package",
+            description = "Resolves Brazilian postal codes through ViaCEP. Each successful POST creates a new 24-hour quote.")
     public ResponseEntity<EntityModel<QuoteAssembler.Quote>> register(@Valid @RequestBody QuoteRequest command) {
         var origin = ApiRequest.parse(() -> new PostalCode(command.origin()));
         var destination = ApiRequest.parse(() -> new PostalCode(command.destination()));
@@ -40,6 +43,8 @@ public class QuoteController {
     }
 
     @GetMapping("/{id}")
+    @Operation(operationId = "getQuote", tags = "Quotes", summary = "Read a historical quote",
+            description = "Prices and estimates are preserved after expiry or use. Only available quotes offer create-shipment.")
     public EntityModel<QuoteAssembler.Quote> quote(@PathVariable String id) {
         return assembler.toModel(shipping.quote(ApiRequest.id(id)));
     }

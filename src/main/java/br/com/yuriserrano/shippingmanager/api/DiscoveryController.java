@@ -3,6 +3,7 @@ package br.com.yuriserrano.shippingmanager.api;
 import java.util.List;
 import java.util.Map;
 
+import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.hateoas.RepresentationModel;
@@ -27,6 +28,8 @@ public class DiscoveryController {
     }
 
     @GetMapping
+    @Operation(operationId = "discoverApi", tags = "Discovery", summary = "Discover resources and quote registration",
+            description = "Follow shipping-methods or shipments. Use register-quote to POST a quote. There is no GET quotes collection.")
     public RepresentationModel<?> root() {
         var register = link(methodOn(QuoteController.class).register(null), "register-quote");
         var model = new ActionModel<>(Map.of(),
@@ -38,6 +41,8 @@ public class DiscoveryController {
     }
 
     @GetMapping("/shipping-methods")
+    @Operation(operationId = "listShippingMethods", tags = "Shipping Methods", summary = "List supported shipping methods",
+            description = "The catalog lists general capabilities. Each quote contains its own eligible options.")
     public EntityModel<Catalog> methods() {
         return EntityModel.of(new Catalog(shipping.methods().stream().map(Enum::name).toList()),
                 link(methodOn(DiscoveryController.class).methods(), "self"),
