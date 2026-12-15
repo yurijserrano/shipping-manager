@@ -70,7 +70,7 @@ class DocumentationHttpTest extends ApiFixtures {
         exchange("GET", root, HAL_JSON_VALUE + ";q=0", null, 406);
         var forms = exchange("GET", root, HAL_JSON_VALUE + ";q=0, */*;q=0.4", null, 200);
         assertThat(forms.headers().firstValue("Content-Type").orElseThrow()).startsWith(HAL_FORMS_JSON_VALUE);
-        assertThat(forms.body()).contains("register-quote");
+        assertThat(forms.body()).contains(ApiFixtures.REL + "register-quote");
         String accept = HAL_FORMS_JSON_VALUE + ", " + APPLICATION_PROBLEM_JSON_VALUE;
         var scale = exchange("POST", root + "/quotes", accept, QUOTE.replace("2.41", "1e-999999999"), 400);
         assertThat(json.readTree(scale.body()).get("code").asString()).isEqualTo("INVALID_BODY");
@@ -107,7 +107,7 @@ class DocumentationHttpTest extends ApiFixtures {
         var consumed = get(quote.at("/_links/self/href").asString(), HAL_FORMS_JSON_VALUE);
         assertThat(consumed.at("/_templates/default/method").asString()).isEqualTo("GET");
         assertThat(consumed.at("/_templates/default/target")).isEqualTo(quote.at("/_links/self/href"));
-        assertThat(consumed.get("_links").has("create-shipment")).isFalse();
+        assertThat(consumed.get("_links").has(ApiFixtures.REL + "create-shipment")).isFalse();
 
         var conflict = exchange("POST", "/api/v1/shipments", "*/*", command, 409);
         assertThat(json.readTree(conflict.body())).isEqualTo(problem(create, "409"));

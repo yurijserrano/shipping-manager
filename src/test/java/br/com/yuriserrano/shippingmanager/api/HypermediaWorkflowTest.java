@@ -26,17 +26,21 @@ class HypermediaWorkflowTest extends ApiFixtures {
     @ValueSource(booleans = {false, true})
     void discoversAndExecutesTheEntireWorkflow(boolean cancel) throws Exception {
         var root = read("/api/v1");
-        var catalog = read(href(root, "shipping-methods"));
+        var catalog = read(href(root, REL + "shipping-methods"));
         assertReadOnly(catalog);
+        assertThat(href(catalog, "up")).isEqualTo(href(root, "self"));
+        assertThat(catalog.get("_links").has(REL + "root")).isFalse();
         assertThat(strings(catalog.get("methods"))).contains("STANDARD");
 
-        var quote = submit(root, "register-quote", json.readTree(QUOTE), 201);
+        var quote = submit(root, REL + "register-quote", json.readTree(QUOTE), 201);
         var stored = read(href(quote, "self"));
         assertThat(stored).isEqualTo(quote);
+        assertThat(href(quote, REL + "root")).isEqualTo(href(root, "self"));
+        assertThat(quote.get("_links").has("up")).isFalse();
         clearInvocations(provider);
-        var shipment = submit(stored, "create-shipment", json.readTree("{\"method\":\"STANDARD\"}"), 201);
+        var shipment = submit(stored, REL + "create-shipment", json.readTree("{\"method\":\"STANDARD\"}"), 201);
         assertThat(shipment.get("quoteId")).isEqualTo(stored.get("id"));
-        assertThat(href(shipment, "collection")).isEqualTo(href(root, "shipments"));
+        assertThat(href(shipment, "collection")).isEqualTo(href(root, REL + "shipments"));
         var current = read(href(shipment, "self"));
         var history = new ArrayList<>(List.of("CREATED"));
 
@@ -49,21 +53,21 @@ class HypermediaWorkflowTest extends ApiFixtures {
             }
             String next = cancel ? "CANCELLED" : options.stream().filter(s -> !s.equals("CANCELLED"))
                     .findFirst().orElseThrow();
-            current = submit(current, "change-status", json.valueToTree(Map.of("status", next)), 200);
+            current = submit(current, REL + "change-status", json.valueToTree(Map.of("status", next)), 200);
             assertThat(current.get("status").asString()).isEqualTo(next);
             history.add(next);
         }
         assertThat(current.get("status").asString()).isEqualTo(cancel ? "CANCELLED" : "DELIVERED");
         assertReadOnly(current);
         assertReadOnly(read(href(current, "self")));
-        assertReadOnly(read(href(current, "quote")));
+        assertReadOnly(read(href(current, REL + "quote")));
         var page = read(href(current, "collection") + "?status=" + current.get("status").asString() + "&size=1");
         assertReadOnly(page);
         assertThat(read(page.at("/_templates/default/target").asString())).isEqualTo(page);
-        assertReadOnly(page.at("/_embedded/shipments/0"));
-        var tracking = read(href(current, "tracking"));
+        assertReadOnly(page.get("_embedded").get(REL + "shipments").get(0));
+        var tracking = read(href(current, REL + "tracking"));
         assertReadOnly(tracking);
-        assertThat(href(tracking, "shipment")).isEqualTo(href(shipment, "self"));
+        assertThat(href(tracking, REL + "shipment")).isEqualTo(href(shipment, "self"));
         assertThat(tracking.get("events").values().stream().map(event -> event.get("status").asString()).toList())
                 .isEqualTo(history);
         assertThat(history).hasSize(cancel ? 2 : 5);
@@ -72,22 +76,11 @@ class HypermediaWorkflowTest extends ApiFixtures {
 
     @Test
     void followsAnExpiredQuoteWithoutOfferingCreation() throws Exception {
-        var quote = submit(read("/api/v1"), "register-quote", json.readTree(QUOTE), 201);
+        var quote = submit(read("/api/v1"), REL + "register-quote", json.readTree(QUOTE), 201);
         when(clock.instant()).thenReturn(NOW.plusSeconds(86400));
         var expired = read(href(quote, "self"));
         assertThat(expired.get("available").asBoolean()).isFalse();
         assertReadOnly(expired);
-    }
-
-    static void assertReadOnly(JsonNode resource) {
-        assertThat(resource.get("_templates").propertyNames()).containsExactly("default");
-        var form = resource.at("/_templates/default");
-        assertThat(form.propertyNames()).containsExactlyInAnyOrder("method", "target", "properties");
-        assertThat(form.get("method").asString()).isEqualTo("GET");
-        assertThat(form.get("target")).isEqualTo(resource.at("/_links/self/href"));
-        assertThat(form.get("properties").isArray()).isTrue();
-        assertThat(form.get("properties").size()).isZero();
-        assertThat(resource.get("_links").propertyNames()).doesNotContain("change-status", "create-shipment");
     }
 
     private JsonNode submit(JsonNode resource, String relation, JsonNode input, int expected) throws Exception {

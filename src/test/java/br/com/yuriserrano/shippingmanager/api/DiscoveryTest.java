@@ -10,6 +10,7 @@ import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static br.com.yuriserrano.shippingmanager.api.ApiFixtures.REL;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -32,7 +33,7 @@ class DiscoveryTest {
                 .andExpect(header().string("Vary", containsString("Accept")))
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(jsonPath("$._links.self.href").value("/api/v1"))
-                .andExpect(jsonPath("$._links.shipping-methods.href").value("/api/v1/shipping-methods"));
+                .andExpect(jsonPath("$._links['" + REL + "shipping-methods'].href").value("/api/v1/shipping-methods"));
         mvc.perform(get("/api/v1/shipping-methods").accept(accept))
                 .andExpect(status().isOk()).andExpect(content().contentType(expected))
                 .andExpect(jsonPath("$.methods").value(org.hamcrest.Matchers.contains("ECONOMY", "STANDARD", "EXPRESS")))

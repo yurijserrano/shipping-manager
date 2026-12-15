@@ -30,7 +30,7 @@ class ShipmentApiTest extends ApiFixtures {
         var result = create(id, "STANDARD").andExpect(status().isCreated()).andExpect(content().contentType(HAL_JSON))
                 .andExpect(jsonPath("$.quoteId").value(id)).andExpect(jsonPath("$.method").value("STANDARD"))
                 .andExpect(jsonPath("$.currency").value("BRL")).andExpect(jsonPath("$.createdAt").value(NOW.toString()))
-                .andExpect(jsonPath("$.status").value("CREATED")).andExpect(jsonPath("$._links.quote.href").value(original))
+                .andExpect(jsonPath("$.status").value("CREATED")).andExpect(jsonPath("$._links['" + REL + "quote'].href").value(original))
                 .andExpect(jsonPath("$._templates").doesNotExist());
         var shipment = body(result);
         assertThat(shipment.get("price")).isEqualTo(quote.at("/options/1/price"));
@@ -67,7 +67,7 @@ class ShipmentApiTest extends ApiFixtures {
                 .andExpect(jsonPath("$.available").value(false)).andExpect(jsonPath("$.used").value(used))
                 .andExpect(jsonPath("$._templates.default.method").value("GET"))
                 .andExpect(jsonPath("$._templates.default.target").value(href))
-                .andExpect(jsonPath("$._links.create-shipment").doesNotExist());
+                .andExpect(jsonPath("$._links['" + REL + "create-shipment']").doesNotExist());
     }
 
     private void assertForm(JsonNode quote, String... methods) {

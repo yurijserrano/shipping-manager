@@ -19,6 +19,7 @@ import br.com.yuriserrano.shippingmanager.domain.BrazilianState;
 import br.com.yuriserrano.shippingmanager.domain.PostalCode;
 import br.com.yuriserrano.shippingmanager.domain.PostalCodeLocation;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 import static org.springframework.hateoas.MediaTypes.HAL_FORMS_JSON;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
@@ -29,6 +30,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 abstract class ApiFixtures {
 
+    static final String REL = "https://github.com/yurijserrano/shipping-manager#rel-";
     static final Instant NOW = Instant.parse("2026-01-01T00:00:00.123456789Z");
     static final PostalCode ORIGIN = new PostalCode("01001000");
     static final PostalCode DESTINATION = new PostalCode("13010000");
@@ -53,6 +55,17 @@ abstract class ApiFixtures {
 
     JsonNode body(ResultActions result) {
         return json.readTree(result.andReturn().getResponse().getContentAsByteArray());
+    }
+
+    static void assertReadOnly(JsonNode resource) {
+        assertThat(resource.get("_templates").propertyNames()).containsExactly("default");
+        var form = resource.at("/_templates/default");
+        assertThat(form.propertyNames()).containsExactlyInAnyOrder("method", "target", "properties");
+        assertThat(form.get("method").asString()).isEqualTo("GET");
+        assertThat(form.get("target")).isEqualTo(resource.at("/_links/self/href"));
+        assertThat(form.get("properties").isArray()).isTrue();
+        assertThat(form.get("properties").size()).isZero();
+        assertThat(resource.get("_links").propertyNames()).doesNotContain(REL + "change-status", REL + "create-shipment");
     }
 
     JsonNode register(String weight) throws Exception {

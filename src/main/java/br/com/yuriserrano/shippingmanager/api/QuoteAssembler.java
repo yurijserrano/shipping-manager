@@ -36,9 +36,9 @@ class QuoteAssembler implements RepresentationModelAssembler<ShippingQuote, Enti
                 quote.canCreateShipmentAt(clock.instant()));
         var model = new ActionModel<>(view,
                 link(methodOn(QuoteController.class).quote(view.id().toString()), "self"),
-                link(methodOn(DiscoveryController.class).root(), "root"));
+                link(methodOn(DiscoveryController.class).root(), ShippingRelations.ROOT));
         if (view.available()) {
-            var create = link(methodOn(ShipmentController.class).create(null), "create-shipment");
+            var create = link(methodOn(ShipmentController.class).create(null), ShippingRelations.CREATE_SHIPMENT);
             model.action(create, HttpMethod.POST, ShipmentController.Create.class,
                     name -> switch (name) {
                         case "quoteId" -> ActionModel.Field.fixed(view.id().toString());

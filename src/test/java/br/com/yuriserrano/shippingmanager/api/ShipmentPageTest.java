@@ -8,7 +8,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.annotation.DirtiesContext;
 import tools.jackson.databind.JsonNode;
 
-import static br.com.yuriserrano.shippingmanager.api.HypermediaWorkflowTest.assertReadOnly;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 import static org.springframework.hateoas.MediaTypes.*;
@@ -19,17 +18,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_CLASS)
 class ShipmentPageTest extends ApiFixtures {
 
+    private static final String ITEMS = "$._embedded['" + REL + "shipments']";
     private static final String COLLECTION = "/api/v1/shipments";
 
     @Test
     void followsFilteredLinksAcrossTiesAndBoundaries() throws Exception {
         var root = body(mvc.perform(get("/api/v1")));
-        String collection = root.at("/_links/shipments/href").asString();
+        String collection = root.get("_links").get(REL + "shipments").get("href").asString();
         assertThat(collection).isEqualTo(COLLECTION);
         mvc.perform(get(collection)).andExpect(status().isOk()).andExpect(content().contentType(HAL_JSON))
                 .andExpect(jsonPath("$.page.size").value(20)).andExpect(jsonPath("$.page.number").value(0))
                 .andExpect(jsonPath("$.page.totalPages").value(0)).andExpect(jsonPath("$.page.totalElements").value(0))
-                .andExpect(jsonPath("$._embedded.shipments").isEmpty()).andExpect(jsonPath("$._links.next").doesNotExist())
+                .andExpect(jsonPath(ITEMS).isEmpty()).andExpect(jsonPath("$._links.next").doesNotExist())
                 .andExpect(jsonPath("$._links.prev").doesNotExist());
 
         assertReadOnly(body(mvc.perform(get(collection).accept(HAL_FORMS_JSON))));
@@ -50,11 +50,11 @@ class ShipmentPageTest extends ApiFixtures {
 
         mvc.perform(get(collection + "?size=100")).andExpect(jsonPath("$.page.totalElements").value(7))
                 .andExpect(jsonPath("$.page.totalPages").value(1)).andExpect(jsonPath("$._links.next").doesNotExist())
-                .andExpect(jsonPath("$._links.prev").doesNotExist()).andExpect(jsonPath("$._embedded.shipments[0].id").value(latest))
-                .andExpect(jsonPath("$._embedded.shipments[0]._templates").doesNotExist());
+                .andExpect(jsonPath("$._links.prev").doesNotExist()).andExpect(jsonPath(ITEMS + "[0].id").value(latest))
+                .andExpect(jsonPath(ITEMS + "[0]._templates").doesNotExist());
         var mixed = body(mvc.perform(get(collection).accept(HAL_FORMS_JSON)));
         assertReadOnly(mixed);
-        for (var item : mixed.at("/_embedded/shipments")) {
+        for (var item : mixed.get("_embedded").get(REL + "shipments")) {
             if (item.get("status").asString().equals("CANCELLED")) {
                 assertReadOnly(item);
             } else {
@@ -71,7 +71,7 @@ class ShipmentPageTest extends ApiFixtures {
                     .andExpect(jsonPath("$._links.self.href").value(href(page))).andExpect(jsonPath("$._links.last.href").value(href(2)));
             JsonNode resource = body(result);
             assertReadOnly(resource);
-            var items = resource.at("/_embedded/shipments");
+            var items = resource.get("_embedded").get(REL + "shipments");
             assertThat(items.size()).isEqualTo(2);
             for (int i = 0; i < 2; i++) {
                 String id = ids.get(2 * page + i);
@@ -95,12 +95,12 @@ class ShipmentPageTest extends ApiFixtures {
         var outside = body(mvc.perform(get("/local" + href(10)).contextPath("/local").accept(HAL_FORMS_JSON)));
         assertReadOnly(outside);
         assertThat(outside.at("/_templates/default/target").asString()).isEqualTo("/local" + href(10));
-        mvc.perform(get(href(10))).andExpect(status().isOk()).andExpect(jsonPath("$._embedded.shipments").isEmpty())
+        mvc.perform(get(href(10))).andExpect(status().isOk()).andExpect(jsonPath(ITEMS).isEmpty())
                 .andExpect(jsonPath("$.page.number").value(10)).andExpect(jsonPath("$.page.totalElements").value(6))
                 .andExpect(jsonPath("$._links.last.href").value(href(2))).andExpect(jsonPath("$._links.prev").doesNotExist())
                 .andExpect(jsonPath("$._links.next").doesNotExist());
         mvc.perform(get(COLLECTION + "?status=CANCELLED")).andExpect(jsonPath("$.page.totalElements").value(1))
-                .andExpect(jsonPath("$._embedded.shipments[0].status").value("CANCELLED"));
+                .andExpect(jsonPath(ITEMS + "[0].status").value("CANCELLED"));
         verifyNoInteractions(provider);
     }
 

@@ -34,12 +34,12 @@ class ShipmentAssembler implements RepresentationModelAssembler<Shipment, Entity
         String id = view.id().toString();
         var model = new ActionModel<>(view,
                 link(methodOn(ShipmentController.class).shipment(id), "self"),
-                link(methodOn(ShipmentController.class).tracking(id), "tracking"),
+                link(methodOn(ShipmentController.class).tracking(id), ShippingRelations.TRACKING),
                 link(methodOn(ShipmentController.class).list(null), "collection"),
-                link(methodOn(QuoteController.class).quote(view.quoteId().toString()), "quote"));
+                link(methodOn(QuoteController.class).quote(view.quoteId().toString()), ShippingRelations.QUOTE));
         var choices = shipment.allowedTransitions().stream().map(Enum::name).toList();
         if (!choices.isEmpty()) {
-            var target = link(methodOn(ShipmentController.class).transition(id, null), "change-status");
+            var target = link(methodOn(ShipmentController.class).transition(id, null), ShippingRelations.CHANGE_STATUS);
             model.action(target, HttpMethod.PATCH, ShipmentController.Transition.class,
                     name -> ActionModel.Field.choice(choices));
         }
@@ -48,7 +48,7 @@ class ShipmentAssembler implements RepresentationModelAssembler<Shipment, Entity
 
     PagedModel<EmbeddedWrapper> page(ShipmentPage result, ShipmentQuery query) {
         var items = result.items().stream().map(this::toModel).toList();
-        var embedded = new EmbeddedWrappers(true).wrap(items, LinkRelation.of("shipments"));
+        var embedded = new EmbeddedWrappers(true).wrap(items, LinkRelation.of(ShippingRelations.SHIPMENTS));
         var metadata = new PagedModel.PageMetadata(query.size(), query.page(), result.total());
         var model = new Page(embedded, metadata);
         long last = Math.max(0, metadata.getTotalPages() - 1);
@@ -76,7 +76,7 @@ class ShipmentAssembler implements RepresentationModelAssembler<Shipment, Entity
         var history = events.stream().map(event -> new Event(event.status().name(), event.occurredAt())).toList();
         return new ActionModel<>(new History(id, history),
                 link(methodOn(ShipmentController.class).tracking(id.toString()), "self"),
-                link(methodOn(ShipmentController.class).shipment(id.toString()), "shipment"));
+                link(methodOn(ShipmentController.class).shipment(id.toString()), ShippingRelations.SHIPMENT));
     }
 
     record History(UUID shipmentId, List<Event> events) {

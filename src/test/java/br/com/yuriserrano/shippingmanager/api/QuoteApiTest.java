@@ -38,7 +38,7 @@ class QuoteApiTest extends ApiFixtures {
                 .andExpect(jsonPath(template + ".properties[?(@.readOnly == true)]", empty()))
                 .andExpect(jsonPath(template + ".properties[?(@.type == 'number')]", hasSize(4)));
         mvc.perform(get("/api/v1").accept(HAL_JSON))
-                .andExpect(jsonPath("$._links.register-quote.href").value(QUOTES))
+                .andExpect(jsonPath("$._links['" + REL + "register-quote'].href").value(QUOTES))
                 .andExpect(jsonPath("$._templates").doesNotExist());
         mvc.perform(get(QUOTES)).andExpect(status().isMethodNotAllowed()).andExpect(header().string("Allow", "POST"));
     }

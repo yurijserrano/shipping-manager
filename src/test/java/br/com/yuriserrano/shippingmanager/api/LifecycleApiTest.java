@@ -41,7 +41,7 @@ class LifecycleApiTest extends ApiFixtures {
             current = body(mvc.perform(patch(self + "/status").contentType(APPLICATION_JSON).accept(HAL_FORMS_JSON)
                             .content("{\"status\":\"" + target + "\"}"))
                     .andExpect(status().isOk()).andExpect(content().contentType(HAL_FORMS_JSON))
-                    .andExpect(jsonPath("$.status").value(target)).andExpect(jsonPath("$._links.tracking.href").value(tracking)));
+                    .andExpect(jsonPath("$.status").value(target)).andExpect(jsonPath("$._links['" + REL + "tracking'].href").value(tracking)));
             expected.add(target);
             mvc.perform(patch(self + "/status").contentType(APPLICATION_JSON).content("{\"status\":\"" + target + "\"}"))
                     .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("INVALID_TRANSITION"));
@@ -51,7 +51,7 @@ class LifecycleApiTest extends ApiFixtures {
                     .andExpect(jsonPath("$.events[*].status", equalTo(expected)))
                     .andExpect(jsonPath("$.events[*].occurredAt", equalTo(java.util.Collections.nCopies(expected.size(), NOW.toString()))))
                     .andExpect(jsonPath("$._links.self.href").value(tracking))
-                    .andExpect(jsonPath("$._links.shipment.href").value(self))
+                    .andExpect(jsonPath("$._links['" + REL + "shipment'].href").value(self))
                     .andExpect(jsonPath("$._templates.default.method").value("GET"))
                     .andExpect(content().string(not(containsString("eventOrder"))))
                     .andExpect(content().string(not(containsString("event_order"))));
@@ -72,18 +72,18 @@ class LifecycleApiTest extends ApiFixtures {
         mvc.perform(patch(self + "/status").contentType(APPLICATION_JSON).content("{\"status\":\"DISPATCHED\"}"))
                 .andExpect(status().isConflict());
         mvc.perform(get(self + "/tracking")).andExpect(jsonPath("$.events[*].status", equalTo(List.of("CREATED", "CANCELLED"))));
-        mvc.perform(get(shipment.at("/_links/quote/href").asString()).accept(HAL_FORMS_JSON))
+        mvc.perform(get(shipment.get("_links").get(REL + "quote").get("href").asString()).accept(HAL_FORMS_JSON))
                 .andExpect(jsonPath("$.used").value(true)).andExpect(jsonPath("$._templates.default.method").value("GET"))
-                .andExpect(jsonPath("$._links.create-shipment").doesNotExist());
+                .andExpect(jsonPath("$._links['" + REL + "create-shipment']").doesNotExist());
         create(shipment.get("quoteId").asString(), "STANDARD").andExpect(status().isConflict());
     }
 
     private void verifyTerminal(String self, String state) throws Exception {
         mvc.perform(get(self).accept(HAL_FORMS_JSON)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(state)).andExpect(jsonPath("$._templates.default.method").value("GET"))
-                .andExpect(jsonPath("$._links.change-status").doesNotExist())
-                .andExpect(jsonPath("$._links.quote.href").exists())
-                .andExpect(jsonPath("$._links.tracking.href").value(self + "/tracking"));
+                .andExpect(jsonPath("$._links['" + REL + "change-status']").doesNotExist())
+                .andExpect(jsonPath("$._links['" + REL + "quote'].href").exists())
+                .andExpect(jsonPath("$._links['" + REL + "tracking'].href").value(self + "/tracking"));
     }
 
     @Test

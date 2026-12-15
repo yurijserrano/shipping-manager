@@ -31,11 +31,11 @@ public class DiscoveryController {
     @Operation(operationId = "discoverApi", tags = "Discovery", summary = "Discover resources and quote registration",
             description = "Follow shipping-methods or shipments. Use register-quote to POST a quote. There is no GET quotes collection.")
     public RepresentationModel<?> root() {
-        var register = link(methodOn(QuoteController.class).register(null), "register-quote");
+        var register = link(methodOn(QuoteController.class).register(null), ShippingRelations.REGISTER_QUOTE);
         var model = new ActionModel<>(Map.of(),
                 link(methodOn(DiscoveryController.class).root(), "self"),
-                link(methodOn(DiscoveryController.class).methods(), "shipping-methods"),
-                link(methodOn(ShipmentController.class).list(null), "shipments"));
+                link(methodOn(DiscoveryController.class).methods(), ShippingRelations.SHIPPING_METHODS),
+                link(methodOn(ShipmentController.class).list(null), ShippingRelations.SHIPMENTS));
         model.action(register, HttpMethod.POST, QuoteRequest.class, name -> ActionModel.Field.input());
         return model;
     }

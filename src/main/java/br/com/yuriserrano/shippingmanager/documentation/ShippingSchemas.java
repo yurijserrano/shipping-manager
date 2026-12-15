@@ -15,6 +15,7 @@ import io.swagger.v3.oas.models.media.ObjectSchema;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
 
+import br.com.yuriserrano.shippingmanager.api.ShippingRelations;
 import br.com.yuriserrano.shippingmanager.domain.ShipmentStatus;
 import br.com.yuriserrano.shippingmanager.domain.ShippingMethod;
 import br.com.yuriserrano.shippingmanager.domain.ShippingZone;
@@ -64,15 +65,17 @@ final class ShippingSchemas {
     }
 
     private void resources() {
-        resource("RepresentationModelObject", "ApiRoot", "self shipping-methods shipments register-quote", null);
-        resource("EntityModelCatalog", "Catalog", "self up", null)
+        resource("RepresentationModelObject", "ApiRoot", null, "self", ShippingRelations.SHIPPING_METHODS,
+                ShippingRelations.SHIPMENTS, ShippingRelations.REGISTER_QUOTE);
+        resource("EntityModelCatalog", "Catalog", null, "self", "up")
                 .addProperty("methods", array("ShippingMethod"));
-        resource("EntityModelQuote", "Quote", "self root", "create-shipment")
+        resource("EntityModelQuote", "Quote", ShippingRelations.CREATE_SHIPMENT, "self", ShippingRelations.ROOT)
                 .addProperty("zone", names(ShippingZone.values()))
                 .description("Original package and options. Available only from creation until expiry (exclusive) and before use.");
-        resource("EntityModelView", "Shipment", "self quote tracking collection", "change-status")
+        resource("EntityModelView", "Shipment", ShippingRelations.CHANGE_STATUS, "self", ShippingRelations.QUOTE,
+                ShippingRelations.TRACKING, "collection")
                 .addProperty("method", ref("ShippingMethod")).addProperty("status", ref("ShipmentStatus"));
-        resource("EntityModelHistory", "History", "self shipment", null);
+        resource("EntityModelHistory", "History", null, "self", ShippingRelations.SHIPMENT);
         schemas.get("Option").addProperty("method", ref("ShippingMethod"));
         schemas.get("Event").addProperty("status", ref("ShipmentStatus"));
         for (String name : List.of("Option", "Shipment")) {
@@ -98,7 +101,7 @@ final class ShippingSchemas {
                 .addRequiredItem("_templates").additionalProperties(false));
     }
 
-    private Schema<?> resource(String inferred, String name, String links, String conditional) {
+    private Schema<?> resource(String inferred, String name, String conditional, String... links) {
         Schema<?> model = schemas.remove(inferred);
         model.getProperties().remove("links");
         var relations = links(links);
@@ -118,14 +121,15 @@ final class ShippingSchemas {
     private static Schema<?> page(String item) {
         return new ObjectSchema()
                 .addProperty("page", ref("PageMetadata"))
-                .addProperty("_embedded", new ObjectSchema().addProperty("shipments", array(item)).addRequiredItem("shipments"))
-                .addProperty("_links", links("self first last").addProperty("prev", ref("Link")).addProperty("next", ref("Link")))
+                .addProperty("_embedded", new ObjectSchema().addProperty(ShippingRelations.SHIPMENTS, array(item))
+                        .addRequiredItem(ShippingRelations.SHIPMENTS))
+                .addProperty("_links", links("self", "first", "last").addProperty("prev", ref("Link")).addProperty("next", ref("Link")))
                 .required(List.of("page", "_embedded", "_links"));
     }
 
-    private static Schema<?> links(String names) {
+    private static Schema<?> links(String... names) {
         var links = new ObjectSchema();
-        for (String name : names.split(" ")) {
+        for (String name : names) {
             links.addProperty(name, ref("Link")).addRequiredItem(name);
         }
         return links;

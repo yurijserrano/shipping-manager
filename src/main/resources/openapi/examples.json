@@ -2,9 +2,9 @@
   "discovery": {
     "_links": {
       "self": { "href": "/api/v1" },
-      "shipping-methods": { "href": "/api/v1/shipping-methods" },
-      "shipments": { "href": "/api/v1/shipments" },
-      "register-quote": { "href": "/api/v1/quotes" }
+      "https://github.com/yurijserrano/shipping-manager#rel-shipping-methods": { "href": "/api/v1/shipping-methods" },
+      "https://github.com/yurijserrano/shipping-manager#rel-shipments": { "href": "/api/v1/shipments" },
+      "https://github.com/yurijserrano/shipping-manager#rel-register-quote": { "href": "/api/v1/quotes" }
     },
     "_templates": {
       "default": {
@@ -63,8 +63,8 @@
   "available": {
     "_links": {
       "self": { "href": "/api/v1/quotes/00000000-0000-4000-8000-000000000001" },
-      "root": { "href": "/api/v1" },
-      "create-shipment": { "href": "/api/v1/shipments" }
+      "https://github.com/yurijserrano/shipping-manager#rel-root": { "href": "/api/v1" },
+      "https://github.com/yurijserrano/shipping-manager#rel-create-shipment": { "href": "/api/v1/shipments" }
     },
     "_templates": {
       "default": {
@@ -118,8 +118,8 @@
   "withoutExpress": {
     "_links": {
       "self": { "href": "/api/v1/quotes/00000000-0000-4000-8000-000000000002" },
-      "root": { "href": "/api/v1" },
-      "create-shipment": { "href": "/api/v1/shipments" }
+      "https://github.com/yurijserrano/shipping-manager#rel-root": { "href": "/api/v1" },
+      "https://github.com/yurijserrano/shipping-manager#rel-create-shipment": { "href": "/api/v1/shipments" }
     },
     "_templates": {
       "default": {
@@ -174,7 +174,7 @@
     },
     "_links": {
       "self": { "href": "/api/v1/quotes/00000000-0000-4000-8000-000000000002" },
-      "root": { "href": "/api/v1" }
+      "https://github.com/yurijserrano/shipping-manager#rel-root": { "href": "/api/v1" }
     },
     "id": "00000000-0000-4000-8000-000000000002",
     "origin": "01001000",
@@ -200,7 +200,7 @@
     },
     "_links": {
       "self": { "href": "/api/v1/quotes/00000000-0000-4000-8000-000000000001" },
-      "root": { "href": "/api/v1" }
+      "https://github.com/yurijserrano/shipping-manager#rel-root": { "href": "/api/v1" }
     },
     "id": "00000000-0000-4000-8000-000000000001",
     "origin": "01001000",
@@ -224,10 +224,10 @@
   "created": {
     "_links": {
       "self": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003" },
-      "tracking": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003/tracking" },
+      "https://github.com/yurijserrano/shipping-manager#rel-tracking": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003/tracking" },
       "collection": { "href": "/api/v1/shipments" },
-      "quote": { "href": "/api/v1/quotes/00000000-0000-4000-8000-000000000001" },
-      "change-status": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003/status" }
+      "https://github.com/yurijserrano/shipping-manager#rel-quote": { "href": "/api/v1/quotes/00000000-0000-4000-8000-000000000001" },
+      "https://github.com/yurijserrano/shipping-manager#rel-change-status": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003/status" }
     },
     "_templates": {
       "default": {
@@ -263,10 +263,10 @@
   "dispatched": {
     "_links": {
       "self": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003" },
-      "tracking": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003/tracking" },
+      "https://github.com/yurijserrano/shipping-manager#rel-tracking": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003/tracking" },
       "collection": { "href": "/api/v1/shipments" },
-      "quote": { "href": "/api/v1/quotes/00000000-0000-4000-8000-000000000001" },
-      "change-status": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003/status" }
+      "https://github.com/yurijserrano/shipping-manager#rel-quote": { "href": "/api/v1/quotes/00000000-0000-4000-8000-000000000001" },
+      "https://github.com/yurijserrano/shipping-manager#rel-change-status": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003/status" }
     },
     "_templates": {
       "default": {
@@ -304,9 +304,9 @@
     },
     "_links": {
       "self": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003" },
-      "tracking": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003/tracking" },
+      "https://github.com/yurijserrano/shipping-manager#rel-tracking": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003/tracking" },
       "collection": { "href": "/api/v1/shipments" },
-      "quote": { "href": "/api/v1/quotes/00000000-0000-4000-8000-000000000001" }
+      "https://github.com/yurijserrano/shipping-manager#rel-quote": { "href": "/api/v1/quotes/00000000-0000-4000-8000-000000000001" }
     },
     "id": "00000000-0000-4000-8000-000000000003",
     "quoteId": "00000000-0000-4000-8000-000000000001",
@@ -323,9 +323,9 @@
     },
     "_links": {
       "self": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000004" },
-      "tracking": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000004/tracking" },
+      "https://github.com/yurijserrano/shipping-manager#rel-tracking": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000004/tracking" },
       "collection": { "href": "/api/v1/shipments" },
-      "quote": { "href": "/api/v1/quotes/00000000-0000-4000-8000-000000000005" }
+      "https://github.com/yurijserrano/shipping-manager#rel-quote": { "href": "/api/v1/quotes/00000000-0000-4000-8000-000000000005" }
     },
     "id": "00000000-0000-4000-8000-000000000004",
     "quoteId": "00000000-0000-4000-8000-000000000005",
@@ -342,7 +342,7 @@
     },
     "_links": {
       "self": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003/tracking" },
-      "shipment": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003" }
+      "https://github.com/yurijserrano/shipping-manager#rel-shipment": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003" }
     },
     "shipmentId": "00000000-0000-4000-8000-000000000003",
     "events": [
@@ -373,16 +373,16 @@
       "default": { "method": "GET", "target": "/api/v1/shipments?page=0&size=1", "properties": [] }
     },
     "_embedded": {
-      "shipments": [
+      "https://github.com/yurijserrano/shipping-manager#rel-shipments": [
         {
           "_templates": {
             "default": { "method": "GET", "target": "/api/v1/shipments/00000000-0000-4000-8000-000000000003", "properties": [] }
           },
           "_links": {
             "self": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003" },
-            "tracking": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003/tracking" },
+            "https://github.com/yurijserrano/shipping-manager#rel-tracking": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000003/tracking" },
             "collection": { "href": "/api/v1/shipments" },
-            "quote": { "href": "/api/v1/quotes/00000000-0000-4000-8000-000000000001" }
+            "https://github.com/yurijserrano/shipping-manager#rel-quote": { "href": "/api/v1/quotes/00000000-0000-4000-8000-000000000001" }
           },
           "id": "00000000-0000-4000-8000-000000000003",
           "quoteId": "00000000-0000-4000-8000-000000000001",
@@ -413,16 +413,16 @@
       "default": { "method": "GET", "target": "/api/v1/shipments?status=CANCELLED&page=0&size=1", "properties": [] }
     },
     "_embedded": {
-      "shipments": [
+      "https://github.com/yurijserrano/shipping-manager#rel-shipments": [
         {
           "_templates": {
             "default": { "method": "GET", "target": "/api/v1/shipments/00000000-0000-4000-8000-000000000004", "properties": [] }
           },
           "_links": {
             "self": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000004" },
-            "tracking": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000004/tracking" },
+            "https://github.com/yurijserrano/shipping-manager#rel-tracking": { "href": "/api/v1/shipments/00000000-0000-4000-8000-000000000004/tracking" },
             "collection": { "href": "/api/v1/shipments" },
-            "quote": { "href": "/api/v1/quotes/00000000-0000-4000-8000-000000000005" }
+            "https://github.com/yurijserrano/shipping-manager#rel-quote": { "href": "/api/v1/quotes/00000000-0000-4000-8000-000000000005" }
           },
           "id": "00000000-0000-4000-8000-000000000004",
           "quoteId": "00000000-0000-4000-8000-000000000005",

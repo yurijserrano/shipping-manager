@@ -64,6 +64,18 @@ class OpenApiContractTest extends ApiFixtures {
                 "get /api/v1/shipments/{id}/tracking getTracking");
     }
 
+    @Test
+    void identifiesExtensionRelationsWithoutAliasesOrCollisions() {
+        var names = new java.util.TreeSet<String>(String.CASE_INSENSITIVE_ORDER);
+        for (String model : List.of("ApiRoot", "Catalog", "Quote", "Shipment", "History", "ShipmentPage")) {
+            names.addAll(schemas.get(model).at("/properties/_links/properties").propertyNames());
+        }
+        assertThat(names).containsExactlyInAnyOrder("self", "up", "first", "last", "prev", "next", "collection",
+                REL + "root", REL + "shipping-methods", REL + "shipments", REL + "register-quote",
+                REL + "create-shipment", REL + "change-status", REL + "quote", REL + "tracking", REL + "shipment");
+        assertThat(spec.at("/info/description").asString()).contains(REL);
+    }
+
     private void verifyReferences(JsonNode node) {
         if (node.has("$ref")) {
             String reference = node.get("$ref").asString();
@@ -156,7 +168,8 @@ class OpenApiContractTest extends ApiFixtures {
         assertThat(params.at("/2/schema/default").asInt()).isEqualTo(20);
         assertThat(params.at("/2/schema/minimum").asInt()).isOne();
         assertThat(params.at("/2/schema/maximum").asInt()).isEqualTo(100);
-        assertThat(schemas.at("/ShipmentPageForms/properties/_embedded/properties/shipments/items/$ref").asString())
+        assertThat(schemas.at("/ShipmentPageForms/properties/_embedded/properties")
+                .get(REL + "shipments").at("/items/$ref").asString())
                 .endsWith("/ShipmentForms");
         for (String name : List.of("Quote", "Shipment")) {
             var resource = schemas.get(name);

@@ -23,6 +23,8 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
+import br.com.yuriserrano.shippingmanager.api.ShippingRelations;
+
 import static br.com.yuriserrano.shippingmanager.documentation.ShippingSchemas.ref;
 import static org.springframework.hateoas.MediaTypes.HAL_FORMS_JSON_VALUE;
 import static org.springframework.hateoas.MediaTypes.HAL_JSON_VALUE;
@@ -139,7 +141,8 @@ final class ShippingOperations implements OpenApiCustomizer {
             forms.addExamples(name, new Example().value(example));
             var plain = example.deepCopy();
             plain.remove("_templates");
-            plain.at("/_embedded/shipments").forEach(item -> ((ObjectNode) item).remove("_templates"));
+            plain.path("_embedded").path(ShippingRelations.SHIPMENTS)
+                    .forEach(item -> ((ObjectNode) item).remove("_templates"));
             hal.addExamples(name, new Example().value(plain));
         }
         var response = response(status == 201 ? "Created." : "Successful retrieval or update.")

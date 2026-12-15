@@ -8,6 +8,8 @@ import io.swagger.v3.oas.models.servers.Server;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import br.com.yuriserrano.shippingmanager.api.ShippingRelations;
+
 @Configuration(proxyBeanMethods = false)
 class ApiDocumentation {
 
@@ -34,7 +36,10 @@ class ApiDocumentation {
                         OpenAPI describes capabilities. Swagger UI sends requests for the operation you select.
                         It does not automatically execute HAL-FORMS. In HAL, self identifies the resource,
                         up returns to discovery, collection opens the shipment list and first, prev, next, last
-                        navigate pages. Application relations include root (discovery), shipping-methods (catalog),
+                        navigate pages. Application relation keys are absolute identifiers. Append the names
+                        below to `%s`. Compare keys locally. Follow href or target, never fetch the identifier.
+                        The same shipments key identifies the embedded list. The names are root (direct API
+                        entry, distinct from the hierarchical up link), shipping-methods (catalog),
                         shipments (list), quote (original terms), tracking (history) and shipment (parent).
                         Each HAL-FORMS resource has one _templates.default. A GET targets self with no body.
                         For POST or PATCH, match target to register-quote, create-shipment or change-status
@@ -53,6 +58,6 @@ class ApiDocumentation {
                         and excessive exponents or scale return 400. Use arbitrary-precision decimal handling.
                         Scientific notation is supported. These transport limits are separate from shipping rules
                         and do not constrain all historical data. No rate limiting is provided.
-                        """));
+                        """.formatted(ShippingRelations.NAMESPACE)));
     }
 }
