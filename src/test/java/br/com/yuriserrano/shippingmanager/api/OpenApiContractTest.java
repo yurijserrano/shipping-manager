@@ -37,6 +37,9 @@ class OpenApiContractTest extends ApiFixtures {
         assertThat(spec.at("/servers/0/url").asString()).isEqualTo("/");
         assertThat(spec.at("/info/description").asString()).contains("64 KiB", "depth 4", "128", "1024", "512", "2048",
                 "q=0", "application/prs.hal-forms+json, application/problem+json");
+        assertThat(spec.at("/info/description").asString()).contains("RFC 9457 Problem Details when accepted",
+                "Servlet container or infrastructure errors", "before MVC or outside its handler",
+                "different representation or no body", "HTTP status and protocol headers");
         assertThat(spec.toString()).doesNotContain("event_order", "eventOrder", "ActionModel", "EntityModel",
                 "EmbeddedWrapper", "MultiValueMap", "CLOCK_REGRESSION", "INCONSISTENT_HISTORY", "securitySchemes");
         verifyReferences(spec);

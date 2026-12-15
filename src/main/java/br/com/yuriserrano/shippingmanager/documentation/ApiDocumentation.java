@@ -29,6 +29,10 @@ class ApiDocumentation {
                         RFC 9457 problems use `Accept: application/prs.hal-forms+json, application/problem+json`.
                         If a problem is unacceptable, the error status can have an empty body. Content-Type
                         identifies the selected representation. Responses vary on Accept and use no-store.
+                        Application errors handled by Spring MVC use RFC 9457 Problem Details when accepted.
+                        Servlet container or infrastructure errors can occur before MVC or outside its handler.
+                        These transport rejections may use a different representation or no body. Always check
+                        the HTTP status and protocol headers independently of the response body.
                         Timestamps are UTC with up to nine fractional digits. Prices are historical BRL amounts.
 
                         **Using the controls**
