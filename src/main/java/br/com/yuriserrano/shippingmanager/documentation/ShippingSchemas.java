@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.media.ArraySchema;
@@ -23,26 +22,30 @@ import br.com.yuriserrano.shippingmanager.domain.ShippingZone;
 /** Retain inferred DTO fields and replace framework wrappers with their serialized HAL shapes. */
 final class ShippingSchemas {
 
-    private final Map<String, Schema> schemas;
+    private final Components components;
 
     ShippingSchemas(Components components) {
-        schemas = components.getSchemas();
+        this.components = components;
     }
 
     void customize() {
-        schemas.remove("MultiValueMapStringString");
-        schemas.remove("EmbeddedWrapper");
-        schemas.remove("PagedModelEmbeddedWrapper");
-        schemas.put("ShippingMethod", names(ShippingMethod.values()));
-        schemas.put("ShipmentStatus", names(ShipmentStatus.values())
+        components.getSchemas().remove("MultiValueMapStringString");
+        components.getSchemas().remove("EmbeddedWrapper");
+        components.getSchemas().remove("PagedModelEmbeddedWrapper");
+        components.addSchemas("ShippingMethod", names(ShippingMethod.values()));
+        components.addSchemas("ShipmentStatus", names(ShipmentStatus.values())
                 .description("Recognized names. Only the choices in the current change-status form are available."));
         commands();
         forms();
         resources();
     }
 
+    private Schema<?> schema(String name) {
+        return components.getSchemas().get(name);
+    }
+
     private void commands() {
-        var quote = schemas.get("QuoteRequest");
+        var quote = schema("QuoteRequest");
         quote.additionalProperties(false).description("""
                 One package. Dimensions must total at most 200 cm. Volumetric kg = length × width × height / 6000.
                 Round the greater of actual and volumetric kg upward to 0.1 kg, preserving exact multiples.
@@ -58,10 +61,10 @@ final class ShippingSchemas {
             quote.addProperty(name, new NumberSchema().minimum(BigDecimal.ONE)
                     .maximum(BigDecimal.valueOf(100)).description("Exact decimal centimeters."));
         }
-        schemas.get("Create").additionalProperties(false)
+        schema("Create").additionalProperties(false)
                 .addProperty("quoteId", new StringSchema().format("uuid").description("Replace with your available quote ID."))
                 .addProperty("method", ref("ShippingMethod"));
-        schemas.get("Transition").additionalProperties(false).addProperty("status", ref("ShipmentStatus"));
+        schema("Transition").additionalProperties(false).addProperty("status", ref("ShipmentStatus"));
     }
 
     private void resources() {
@@ -76,14 +79,14 @@ final class ShippingSchemas {
                 ShippingRelations.TRACKING, "collection")
                 .addProperty("method", ref("ShippingMethod")).addProperty("status", ref("ShipmentStatus"));
         resource("EntityModelHistory", "History", null, "self", ShippingRelations.SHIPMENT);
-        schemas.get("Option").addProperty("method", ref("ShippingMethod"));
-        schemas.get("Event").addProperty("status", ref("ShipmentStatus"));
+        schema("Option").addProperty("method", ref("ShippingMethod"));
+        schema("Event").addProperty("status", ref("ShipmentStatus"));
         for (String name : List.of("Option", "Shipment")) {
-            schemas.get(name).addProperty("currency", new StringSchema()._enum(List.of("BRL")))
+            schema(name).addProperty("currency", new StringSchema()._enum(List.of("BRL")))
                     .addProperty("price", new NumberSchema().description("Historical price in reais, exact to the centavo."));
         }
         for (String name : List.of("Option", "Event", "PageMetadata")) {
-            requireFields(schemas.get(name));
+            requireFields(schema(name));
         }
 
         withForm("ApiRoot", "PostForm");
@@ -96,13 +99,13 @@ final class ShippingSchemas {
                 .addOneOfItem(variant("status", new StringSchema()._enum(List.of("CREATED", "DISPATCHED",
                         "IN_TRANSIT", "OUT_FOR_DELIVERY")), "PatchForm"))
                 .addOneOfItem(variant("status", new StringSchema()._enum(List.of("DELIVERED", "CANCELLED")), "ReadForm"));
-        schemas.put("ShipmentPage", page("Shipment").additionalProperties(false));
-        schemas.put("ShipmentPageForms", page("ShipmentForms").addProperty("_templates", ref("ReadForm"))
+        components.addSchemas("ShipmentPage", page("Shipment").additionalProperties(false));
+        components.addSchemas("ShipmentPageForms", page("ShipmentForms").addProperty("_templates", ref("ReadForm"))
                 .addRequiredItem("_templates").additionalProperties(false));
     }
 
     private Schema<?> resource(String inferred, String name, String conditional, String... links) {
-        Schema<?> model = schemas.remove(inferred);
+        Schema<?> model = components.getSchemas().remove(inferred);
         model.getProperties().remove("links");
         var relations = links(links);
         if (conditional != null) {
@@ -110,7 +113,7 @@ final class ShippingSchemas {
         }
         model.addProperty("_links", relations);
         requireFields(model);
-        schemas.put(name, model);
+        components.addSchemas(name, model);
         return model;
     }
 
@@ -118,13 +121,14 @@ final class ShippingSchemas {
         model.setRequired(List.copyOf(model.getProperties().keySet()));
     }
 
+    // Call required on the typed ObjectSchema before Swagger's fluent methods return a raw Schema.
     private static Schema<?> page(String item) {
-        return new ObjectSchema()
+        return new ObjectSchema().required(List.of("page", "_embedded", "_links"))
                 .addProperty("page", ref("PageMetadata"))
                 .addProperty("_embedded", new ObjectSchema().addProperty(ShippingRelations.SHIPMENTS, array(item))
                         .addRequiredItem(ShippingRelations.SHIPMENTS))
-                .addProperty("_links", links("self", "first", "last").addProperty("prev", ref("Link")).addProperty("next", ref("Link")))
-                .required(List.of("page", "_embedded", "_links"));
+                .addProperty("_links", links("self", "first", "last")
+                        .addProperty("prev", ref("Link")).addProperty("next", ref("Link")));
     }
 
     private static Schema<?> links(String... names) {
@@ -136,33 +140,33 @@ final class ShippingSchemas {
     }
 
     private void forms() {
-        schemas.put("Link", new ObjectSchema().addProperty("href", new StringSchema().format("uri-reference"))
+        components.addSchemas("Link", new ObjectSchema().addProperty("href", new StringSchema().format("uri-reference"))
                 .addRequiredItem("href").description("Origin-relative URI. Follow links rather than constructing identifiers."));
-        schemas.put("Choices", new ObjectSchema()
+        components.addSchemas("Choices", new ObjectSchema().required(List.of("inline", "minItems", "maxItems"))
                 .addProperty("inline", new ArraySchema().items(new StringSchema()))
                 .addProperty("minItems", new IntegerSchema()).addProperty("maxItems", new IntegerSchema())
-                .required(List.of("inline", "minItems", "maxItems")).description("Choose exactly one listed value."));
-        schemas.put("FormField", new ObjectSchema()
+                .description("Choose exactly one listed value."));
+        components.addSchemas("FormField", new ObjectSchema().required(List.of("name", "type", "required"))
                 .addProperty("name", new StringSchema()).addProperty("type", new StringSchema()._enum(List.of("text", "number")))
                 .addProperty("required", new BooleanSchema()).addProperty("readOnly", new BooleanSchema())
                 .addProperty("value", new StringSchema().description("Include the fixed quote ID unchanged."))
-                .addProperty("options", ref("Choices")).required(List.of("name", "type", "required")));
-        schemas.put("ReadForm", templates(new ObjectSchema().additionalProperties(false)
+                .addProperty("options", ref("Choices")));
+        components.addSchemas("ReadForm", templates(new ObjectSchema().required(List.of("method", "target", "properties"))
+                .additionalProperties(false)
                 .addProperty("method", new StringSchema()._enum(List.of("GET")))
                 .addProperty("target", new StringSchema().format("uri-reference").description("Same URI as self."))
-                .addProperty("properties", array("FormField").maxItems(0))
-                .required(List.of("method", "target", "properties"))));
-        schemas.put("PostForm", mutation("POST"));
-        schemas.put("PatchForm", mutation("PATCH"));
+                .addProperty("properties", array("FormField").maxItems(0))));
+        components.addSchemas("PostForm", mutation("POST"));
+        components.addSchemas("PatchForm", mutation("PATCH"));
     }
 
     private static Schema<?> mutation(String method) {
-        return templates(new ObjectSchema().additionalProperties(false)
+        return templates(new ObjectSchema().required(List.of("method", "target", "contentType", "properties"))
+                .additionalProperties(false)
                 .addProperty("method", new StringSchema()._enum(List.of(method)))
                 .addProperty("target", new StringSchema().format("uri-reference"))
                 .addProperty("contentType", new StringSchema()._enum(List.of("application/json")))
-                .addProperty("properties", array("FormField").minItems(1))
-                .required(List.of("method", "target", "contentType", "properties")));
+                .addProperty("properties", array("FormField").minItems(1)));
     }
 
     private static Schema<?> templates(Schema<?> template) {
@@ -175,7 +179,7 @@ final class ShippingSchemas {
     }
 
     private Schema<?> withForm(String name, String form) {
-        Schema<?> plain = schemas.get(name);
+        Schema<?> plain = schema(name);
         plain.setAdditionalProperties(false);
         var model = new ObjectSchema();
         model.setProperties(new LinkedHashMap<>(plain.getProperties()));
@@ -183,7 +187,7 @@ final class ShippingSchemas {
         model.addProperty("_templates", form == null ? new ObjectSchema() : ref(form));
         model.setAdditionalProperties(false);
         requireFields(model);
-        schemas.put(name + "Forms", model);
+        components.addSchemas(name + "Forms", model);
         return model;
     }
 
