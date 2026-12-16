@@ -5,6 +5,9 @@ import java.util.Collections;
 import java.util.List;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.InvalidMediaTypeException;
@@ -25,9 +28,14 @@ import br.com.yuriserrano.shippingmanager.domain.InvalidShipmentTransitionExcept
 @RestControllerAdvice
 class ApiProblems {
 
+    private static final Logger LOG = LoggerFactory.getLogger(ApiProblems.class);
+
     @ExceptionHandler(Exception.class)
     ResponseEntity<ProblemDetail> handle(Exception failure, HttpServletRequest request) {
         Problem problem = classify(failure);
+        if (problem.status() == HttpStatus.INTERNAL_SERVER_ERROR) {
+            logInternalError(failure);
+        }
         var response = ResponseEntity.status(problem.status());
         if (failure instanceof ErrorResponse error) {
             response.headers(error.getHeaders());
@@ -45,6 +53,16 @@ class ApiProblems {
         }
         body.setInstance(URI.create(request.getRequestURI()));
         return response.contentType(MediaType.APPLICATION_PROBLEM_JSON).body(body);
+    }
+
+    private static void logInternalError(Exception failure) {
+        // Exception messages, including nested ones, may contain SQL or request values.
+        String kind = failure instanceof ShipmentException shipment
+                ? shipment.reason().name() : failure.getClass().getName();
+        Throwable cause = NestedExceptionUtils.getMostSpecificCause(failure);
+        var trace = cause.getStackTrace();
+        LOG.error("Unexpected API failure [{}], cause {} at {}", kind, cause.getClass().getName(),
+                trace.length == 0 ? "unknown location" : trace[0]);
     }
 
     private record FieldIssue(String field, String reason) {
