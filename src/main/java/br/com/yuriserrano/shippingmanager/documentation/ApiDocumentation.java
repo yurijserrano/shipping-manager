@@ -38,21 +38,38 @@ class ApiDocumentation {
                         **Using the controls**
 
                         OpenAPI describes capabilities. Swagger UI sends requests for the operation you select.
-                        It does not automatically execute HAL-FORMS. In HAL, self identifies the resource,
-                        up returns to discovery, collection opens the shipment list and first, prev, next, last
-                        navigate pages. Application relation keys are absolute identifiers. Append the names
-                        below to `%s`. Compare keys locally. Follow href or target, never fetch the identifier.
-                        The same shipments key identifies the embedded list. The names are root (direct API
-                        entry, distinct from the hierarchical up link), shipping-methods (catalog),
-                        shipments (list), quote (original terms), tracking (history) and shipment (parent).
-                        Each HAL-FORMS resource has one _templates.default. A GET targets self with no body.
-                        For POST or PATCH, match target to register-quote, create-shipment or change-status
-                        and use its method, contentType and properties. Submit fixed values unchanged.
-                        Pages have their own GET. Inspect each embedded shipment separately. HAL has no templates.
-                        The quote's availability and historical options determine shipment creation. The current
-                        shipment state determines transition choices. Expired or used quotes and terminal shipments
-                        have no mutation controls. Controls are snapshots, not reservations. The server rechecks
-                        persisted state under lock before writing. Inspect current state before retrying a mutation.
+                        It does not automatically execute HAL-FORMS. HAL and HAL-FORMS share the same links.
+                        Registered keys stay unprefixed. `self` identifies the resource, `up` leads from the catalog
+                        to its parent (the API entry point) and `collection` opens the shipment list.
+                        Use `first`, `prev`, `next` and `last` to navigate pages when present.
+
+                        Both groups below use absolute URI keys. Append each extension name to
+                        `%s` to get the full key. Follow the link's href, never the identifier.
+
+                        **Navigation**
+
+                        - GET `shipping-methods` opens the method catalog from the API entry point.
+                        - GET `shipments` opens the shipment list from the entry point.
+                          Its full key also names the embedded list.
+                        - GET `root` leads directly from a quote to the API entry point.
+                        - GET `quote` retrieves the original quote for a shipment.
+                        - GET `tracking` retrieves the shipment's event history.
+                        - GET `shipment` returns from the history to its shipment.
+
+                        **Actions**
+
+                        - POST `register-quote` creates a quote for one package from the API entry point.
+                        - POST `create-shipment` creates a shipment using an offered method. Only available quotes
+                          (unused and within their validity period) expose this link.
+                        - PATCH `change-status` changes a shipment's status. Only shipments with allowed transitions
+                          expose this link. Delivered and cancelled shipments have none.
+
+                        HAL has no templates. Each HAL-FORMS resource has one `_templates.default`.
+                        A GET targets self with no body. Pages have their own GET. Inspect each embedded shipment
+                        separately. For a mutation, match target to the action link's href and use the template's
+                        method, contentType and properties. Submit fixed values unchanged. Controls are snapshots.
+                        The server rechecks quote availability and shipment transitions under lock.
+                        Inspect current state before retrying a mutation.
 
                         **HTTP input limits**
 

@@ -76,7 +76,20 @@ class OpenApiContractTest extends ApiFixtures {
         assertThat(names).containsExactlyInAnyOrder("self", "up", "first", "last", "prev", "next", "collection",
                 REL + "root", REL + "shipping-methods", REL + "shipments", REL + "register-quote",
                 REL + "create-shipment", REL + "change-status", REL + "quote", REL + "tracking", REL + "shipment");
-        assertThat(spec.at("/info/description").asString()).contains(REL);
+        String description = spec.at("/info/description").asString();
+        assertThat(description).contains(REL);
+        for (String key : names) {
+            if (key.startsWith(REL)) {
+                String name = key.substring(REL.length());
+                String method = switch (name) {
+                    case "register-quote", "create-shipment" -> "POST";
+                    case "change-status" -> "PATCH";
+                    default -> "GET";
+                };
+                assertThat(description).as("Document %s with its method", name)
+                        .containsPattern("\\b" + method + "\\W+" + name + "(?![\\w-])");
+            }
+        }
     }
 
     private void verifyReferences(JsonNode node) {
