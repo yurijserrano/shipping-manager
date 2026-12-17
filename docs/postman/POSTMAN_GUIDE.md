@@ -28,7 +28,7 @@ try {
 } finally {
     Pop-Location
 }
-$jar = Join-Path $source 'target/shipping-manager-0.1.0-SNAPSHOT.jar'
+$jar = Join-Path $source 'target/shipping-manager-1.0.0.jar'
 $db = Join-Path $run 'postman'
 $run
 ~~~
@@ -145,7 +145,7 @@ Only the API root is an entry point. The collection combines the loopback origin
 ## Pause, recover and shut down
 
 - **Normal stop.** Press Ctrl+C once in the Java window and wait for shutdown and the shell prompt. Keep the temporary directory and selected environment together for a pause.
-- **Known checkpoint.** If the last step passed and no write is in doubt, restart with the same JAR, port and database stem using the second PowerShell block. If you closed the shell, restore `$run` to the saved directory, set `$jar = Join-Path $run 'source\target\shipping-manager-0.1.0-SNAPSHOT.jar'` and `$db = Join-Path $run 'postman'`. Confirm that `"$db.mv.db"` still exists before restarting. Resume at `nextStep`.
+- **Known checkpoint.** If the last step passed and no write is in doubt, restart with the same JAR, port and database stem using the second PowerShell block. If you closed the shell, restore `$run` to the saved directory, set `$jar = Join-Path $run 'source\target\shipping-manager-1.0.0.jar'` and `$db = Join-Path $run 'postman'`. Confirm that `"$db.mv.db"` still exists before restarting. Resume at `nextStep`.
 - **Uncertain write.** A timeout or failed assertion can occur after a commit. Do not set another confirmation or manually advance the cursor. Inspect the last response, its Location and the saved links. Use a separate GET with HAL-FORMS for a known shipment, tracking resource or quote. Reconcile the state before continuing. A lost quote response cannot be recovered by listing quotes. There is no such operation.
 - **Fresh run.** If state is uncertain, the directory was cleaned up, a required quote expired or captures were lost, stop Java. Repeat the first block for a new directory, start the new instance and import a fresh copy of the environment. Keep the original evidence separate. An environment reset alone does not reset the database.
 

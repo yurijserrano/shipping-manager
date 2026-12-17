@@ -13,12 +13,14 @@ import br.com.yuriserrano.shippingmanager.api.ShippingRelations;
 @Configuration(proxyBeanMethods = false)
 class ApiDocumentation {
 
+    private static final String APPLICATION_VERSION = "1.0.0";
+
     @Bean
     OpenAPI shippingApi() {
         return new OpenAPI().servers(List.of(new Server().url("/").description("Local application")))
-                .info(new Info().title("Shipping Manager").version("v1").description("""
+                .info(new Info().title("Shipping Manager").version(APPLICATION_VERSION).description("""
                         Educational simulation of domestic shipping in Brazil. Run locally on loopback.
-                        API v1 uses /api/v1. Application build 0.1.0-SNAPSHOT. No authentication.
+                        API v1 uses /api/v1. Application build %s. No authentication.
                         Example IDs are illustrative. Use the Location or self link from your own 201 response.
 
                         **Media and errors**
@@ -79,6 +81,6 @@ class ApiDocumentation {
                         and excessive exponents or scale return 400. Use arbitrary-precision decimal handling.
                         Scientific notation is supported. These transport limits are separate from shipping rules
                         and do not constrain all historical data. No rate limiting is provided.
-                        """.formatted(ShippingRelations.NAMESPACE)));
+                        """.formatted(APPLICATION_VERSION, ShippingRelations.NAMESPACE)));
     }
 }

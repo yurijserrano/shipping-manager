@@ -33,7 +33,8 @@ class OpenApiContractTest extends ApiFixtures {
     void publishesOnlyBusinessOperationsAndResolvablePublicModels() {
         assertThat(spec.path("openapi").asString()).isEqualTo("3.1.0");
         assertThat(spec.at("/info/title").asString()).isEqualTo("Shipping Manager");
-        assertThat(spec.at("/info/version").asString()).isEqualTo("v1");
+        assertThat(spec.at("/info/version").asString()).isEqualTo("1.0.0");
+        assertThat(spec.at("/info/description").asString()).contains("API v1 uses /api/v1. Application build 1.0.0.");
         assertThat(spec.at("/servers/0/url").asString()).isEqualTo("/");
         assertThat(spec.at("/info/description").asString()).contains("64 KiB", "depth 4", "128", "1024", "512", "2048",
                 "q=0", "application/prs.hal-forms+json, application/problem+json");

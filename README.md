@@ -72,7 +72,7 @@ mvn -B -ntp clean verify
 After `BUILD SUCCESS`, start the application in the same directory on either platform.
 
 ```bash
-java -jar target/shipping-manager-0.1.0-SNAPSHOT.jar
+java -jar target/shipping-manager-1.0.0.jar
 ```
 
 Wait for the startup message, then open [Swagger UI](http://127.0.0.1:8080/swagger-ui.html) or inspect the OpenAPI document as [JSON](http://127.0.0.1:8080/v3/api-docs) or [YAML](http://127.0.0.1:8080/v3/api-docs.yaml). The server listens on loopback. Press Ctrl+C in the server terminal to shut it down normally.
@@ -82,7 +82,7 @@ Wait for the startup message, then open [Swagger UI](http://127.0.0.1:8080/swagg
 The default database file is `./data/shipping-manager.mv.db`, relative to the working directory. Flyway applies the [schema migrations](src/main/resources/db/migration) and Hibernate validates the resulting schema. To keep a demo separate, use this alternative start command with a fresh file stem, omitting the extension.
 
 ```bash
-java -jar target/shipping-manager-0.1.0-SNAPSHOT.jar --shipping.database.path=./data/demo
+java -jar target/shipping-manager-1.0.0.jar --shipping.database.path=./data/demo
 ```
 
 Use the same working directory and file stem to resume. For a guided run with a fresh database, follow the [Postman guide](docs/postman/POSTMAN_GUIDE.md).
