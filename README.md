@@ -6,7 +6,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Java-21-A24F00?style=for-the-badge&amp;labelColor=30363D" alt="Java 21">
   <img src="https://img.shields.io/badge/Spring_Boot-4.2.0-327324?style=for-the-badge&amp;labelColor=30363D" alt="Spring Boot 4.2.0">
-  <img src="https://img.shields.io/badge/Maven-3.9.16-C71A36?style=for-the-badge&amp;labelColor=30363D" alt="Maven 3.9.16">
+  <img src="https://img.shields.io/badge/Maven-Wrapper-C71A36?style=for-the-badge&amp;labelColor=30363D" alt="Maven Wrapper">
   <img src="https://img.shields.io/badge/H2-2.5.252-0F5176?style=for-the-badge&amp;labelColor=30363D" alt="H2 Database 2.5.252">
   <a href=".github/workflows/ci.yml">
     <img src="https://img.shields.io/badge/CI-GitHub_Actions-216E39?style=for-the-badge&amp;labelColor=30363D" alt="Continuous integration with GitHub Actions">
@@ -36,7 +36,7 @@ Built for a Java design patterns challenge, this local educational project imple
 
 ### 📋 Prerequisites
 
-Use Git and a JDK 21 installation with `java` on your PATH. The Maven Wrapper downloads Maven and build dependencies on first use. A live quote needs outbound HTTPS access to ViaCEP. The automated tests use simulated postal responses. H2 runs inside the application.
+Use Git and a JDK 21 installation with `java` on your PATH. A local Maven installation is optional. The Maven Wrapper downloads the pinned Apache Maven 3.9.16 distribution on first use so developers and CI use the same Maven version. A live quote needs outbound HTTPS access to ViaCEP. The automated tests use simulated postal responses. H2 runs inside the application.
 
 ### ▶️ Build and Run
 
@@ -47,7 +47,7 @@ git clone https://github.com/yurijserrano/shipping-manager.git
 cd shipping-manager
 ```
 
-Build the executable JAR and run the full test suite from the repository root. Choose the command for your shell.
+Build the executable JAR and run the full test suite from the repository root. We recommend using the **Maven Wrapper** command for your shell.
 
 **Windows PowerShell**
 
@@ -59,6 +59,14 @@ Build the executable JAR and run the full test suite from the repository root. C
 
 ```bash
 ./mvnw -B -ntp clean verify
+```
+
+**Alternative with a local Maven installation**
+
+If you already have Apache Maven on your PATH, you can use this equivalent command instead. The project was verified with Maven 3.9.16. A minimum supported Maven version has not been established.
+
+```bash
+mvn -B -ntp clean verify
 ```
 
 After `BUILD SUCCESS`, start the application in the same directory on either platform.
@@ -222,7 +230,7 @@ GET /api/v1/shipments?status=DISPATCHED&page=0&size=10
 
 | Area | Technologies |
 |---|---|
-| Language and build | Java 21, Maven Wrapper with Apache Maven 3.9.16 |
+| Language and build | Java 21, Apache Maven 3.9.16 (provided by the Maven Wrapper and used for verification) |
 | Web and integration | Spring Boot 4.2.0, Spring MVC, Spring HATEOAS 3.2.0, Spring RestClient |
 | Persistence | Spring Data JPA 4.2.0, Hibernate ORM 7.4.15.Final, H2 2.5.252, Flyway 12.11.0 |
 | API documentation | springdoc-openapi 3.3.0, OpenAPI 3.1, Swagger UI |
