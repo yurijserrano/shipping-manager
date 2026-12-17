@@ -1,0 +1,983 @@
+{
+  "info": {
+    "name": "Shipping Manager | Guided API walkthrough",
+    "description": "Send 01 through 28 manually against a fresh local database. Select Shipping Manager | Local. Before each POST or PATCH, set confirmStep to the two-digit step number. Check Tests and nextStep after every send. See POSTMAN_GUIDE.md for setup and recovery.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Each write requires a fresh decision. A skipped request is not a pass.",
+          "const step = pm.info.requestName.slice(0, 2);",
+          "const expected = pm.environment.get('nextStep');",
+          "const write = pm.request.method !== 'GET';",
+          "const confirmation = pm.environment.get('confirmStep');",
+          "if (write) pm.environment.set('confirmStep', '');",
+          "",
+          "const origin = pm.environment.get('baseUrl');",
+          "const url = pm.variables.replaceIn(pm.request.url.toString());",
+          "const validOrigin = /^http:\\/\\/127\\.0\\.0\\.1:[1-9]\\d{0,4}$/.test(origin) &&",
+          "    Number(origin.split(':').pop()) <= 65535;",
+          "const path = url.slice(String(origin).length);",
+          "const validPath = /^\\/api\\/v1(\\/[a-z0-9-]+)*(\\?[a-zA-Z0-9_=&]+)?$/.test(path);",
+          "",
+          "function stop(reason) {",
+          "    console.warn(step + ' skipped. ' + reason);",
+          "    pm.execution.skipRequest();",
+          "}",
+          "",
+          "if (!validOrigin || !url.startsWith(origin) || !validPath) {",
+          "    stop('Check the loopback environment and captured links.');",
+          "} else if (!expected || (expected !== 'done' && Number(step) > Number(expected))) {",
+          "    stop('Complete step ' + expected + ' first.');",
+          "} else if (write && (step !== expected || confirmation !== step)) {",
+          "    stop('Only the next write can run. Set confirmStep to its two-digit number.');",
+          "} else if (write && pm.variables.replaceIn(pm.request.body.raw).includes('{{')) {",
+          "    stop('Missing request input. Check the previous response.');",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Keep response data private to this send until every check succeeds.",
+          "const step = pm.info.requestName.slice(0, 2);",
+          "const get = key => pm.environment.get(key);",
+          "const captures = {};",
+          "const rel = 'https://github.com/yurijserrano/shipping-manager#rel-';",
+          "const forms = 'application/prs.hal-forms+json';",
+          "const hal = 'application/hal+json';",
+          "const problems = {",
+          "    '09': [422, 'METHOD_UNAVAILABLE'],",
+          "    '21': [409, 'QUOTE_ALREADY_USED'],",
+          "    '27': [400, 'INVALID_INPUT'],",
+          "    '28': [406, 'NOT_ACCEPTABLE']",
+          "};",
+          "const problem = problems[step];",
+          "const created = ['05', '06', '07', '11', '19'].includes(step);",
+          "const status = problem ? problem[0] : created ? 201 : 200;",
+          "const media = problem ? 'application/problem+json' : pm.request.headers.get('Accept').split(',')[0];",
+          "const url = pm.variables.replaceIn(pm.request.url.toString());",
+          "const path = url.slice(get('baseUrl').length).split('?')[0];",
+          "const header = name => pm.response.headers.get(name);",
+          "const eq = (actual, expected, label) => pm.expect(actual, label).to.eql(expected);",
+          "let valid = true;",
+          "",
+          "function check(label, verify) {",
+          "    pm.test(step + ' | ' + label, () => {",
+          "        try {",
+          "            verify();",
+          "        } catch (error) {",
+          "            valid = false;",
+          "            throw error;",
+          "        }",
+          "    });",
+          "}",
+          "",
+          "check('HTTP ' + status + ' and ' + media, () => {",
+          "    eq(pm.response.code, status, 'status');",
+          "    eq(header('Content-Type').split(';')[0], media, 'media type');",
+          "});",
+          "check('No storage and representation varies by Accept', () => {",
+          "    eq(header('Cache-Control'), 'no-store', 'cache policy');",
+          "    pm.expect(header('Vary')).to.match(/(^|,\\s*)Accept(,|$)/i);",
+          "});",
+          "",
+          "const body = pm.response.json();",
+          "const link = (name, resource = body) => {",
+          "    const value = resource._links[name].href;",
+          "    pm.expect(value, name).to.match(/^\\/api\\/v1(\\/[a-z0-9-]+)*(\\?[a-zA-Z0-9_=&]+)?$/);",
+          "    return value;",
+          "};",
+          "const template = resource => resource._templates.default;",
+          "",
+          "function readOnly(resource) {",
+          "    eq(Object.keys(resource._templates), ['default'], 'only one template');",
+          "    eq(template(resource).method, 'GET', 'read-only');",
+          "    eq(template(resource).target, link('self', resource), 'read target');",
+          "    eq(template(resource).properties, [], 'no inputs');",
+          "}",
+          "",
+          "function action(relation, method, fields) {",
+          "    const form = template(body);",
+          "    eq(form.method, method, 'method');",
+          "    eq(form.contentType, 'application/json', 'input media');",
+          "    eq(form.target, link(rel + relation), 'action target');",
+          "    pm.expect(form.properties.map(p => p.name)).to.have.members(fields);",
+          "    return form.target;",
+          "}",
+          "",
+          "function choices(field, expected) {",
+          "    const options = template(body).properties.find(p => p.name === field).options;",
+          "    eq(options.minItems, 1, 'minimum choices');",
+          "    eq(options.maxItems, 1, 'maximum choices');",
+          "    pm.expect(options.inline, field).to.have.members(expected);",
+          "    return options.inline;",
+          "}",
+          "",
+          "if (problem) {",
+          "    check('Problem Details ' + problem[1], () => {",
+          "        eq(body.status, status, 'problem status');",
+          "        eq(body.code, problem[1], 'code');",
+          "        eq(body.type, 'urn:shipping-manager:problem:' + body.code, 'type');",
+          "        eq(body.instance, path, 'instance');",
+          "        for (const field of ['title', 'detail']) pm.expect(body[field]).to.be.a('string').and.not.empty;",
+          "        for (const field of ['trace', 'exception', 'stackTrace']) pm.expect(body).not.to.have.property(field);",
+          "    });",
+          "} else {",
+          "    check('Resource identity and negotiated controls', () => {",
+          "        const self = link('self');",
+          "        if (created) {",
+          "            pm.expect(body.id).to.match(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);",
+          "            eq(header('Location'), self, 'Location');",
+          "            eq(self, path + '/' + body.id, 'created resource');",
+          "        } else {",
+          "            const resource = pm.request.method === 'PATCH'",
+          "                ? get(Number(step) < 19 ? 'deliveryPath' : 'cancelPath') : path;",
+          "            eq(self.split('?')[0], resource, 'self path');",
+          "        }",
+          "        if (media === hal) pm.expect(body).not.to.have.property('_templates');",
+          "        else pm.expect(template(body)).to.be.an('object');",
+          "    });",
+          "}",
+          "",
+          "if (step === '01' || step === '02') {",
+          "    check('Discover the catalog, shipments and registration', () => {",
+          "        captures.catalogPath = link(rel + 'shipping-methods');",
+          "        captures.shipmentsPath = link(rel + 'shipments');",
+          "        const register = link(rel + 'register-quote');",
+          "        if (step === '02') {",
+          "            captures.registerPath = action('register-quote', 'POST',",
+          "                ['origin', 'destination', 'actualWeightKg', 'lengthCm', 'widthCm', 'heightCm']);",
+          "            eq(register, captures.registerPath, 'registration');",
+          "        }",
+          "    });",
+          "}",
+          "if (step === '03') {",
+          "    check('Catalog and parent', () => {",
+          "        eq(body.methods, ['ECONOMY', 'STANDARD', 'EXPRESS'], 'catalog');",
+          "        eq(link('up'), '/api/v1', 'parent');",
+          "        readOnly(body);",
+          "    });",
+          "}",
+          "",
+          "// Quoted BRL prices and business days for each fixture.",
+          "const quotes = {",
+          "    local:    ['01001000', 4,    { ECONOMY: [16, 3], STANDARD: [24, 2], EXPRESS: [40, 1] }],",
+          "    regional: ['13010000', 2.5,  { ECONOMY: [18, 5], STANDARD: [27.5, 3], EXPRESS: [44.5, 2] }],",
+          "    national: ['70150900', 10.4, { ECONOMY: [40.8, 8], STANDARD: [61.2, 5] }]",
+          "};",
+          "const quote = {",
+          "    '05': 'local', '06': 'regional', '07': 'national', '08': 'local',",
+          "    '10': 'national', '12': 'local', '22': 'regional'",
+          "}[step];",
+          "if (quote) {",
+          "    const [destination, weight, rates] = quotes[quote];",
+          "    const used = step === '12' || step === '22';",
+          "    check('Quote inputs, weight, eligibility and terms', () => {",
+          "        eq(body.origin, '01001000', 'origin');",
+          "        eq(body.destination, destination, 'destination');",
+          "        eq(body.zone, quote.toUpperCase(), 'zone');",
+          "        eq(body.chargeableWeightKg, weight, 'chargeable kg');",
+          "        eq(Date.parse(body.expiresAt) - Date.parse(body.createdAt), 86400000, 'validity in ms');",
+          "        pm.expect(body.options.map(o => o.method)).to.have.members(Object.keys(rates));",
+          "        for (const option of body.options) {",
+          "            eq(option.currency, 'BRL', 'currency');",
+          "            eq([option.price, option.estimatedBusinessDays], rates[option.method], option.method);",
+          "        }",
+          "        eq(link(rel + 'root'), '/api/v1', 'API root');",
+          "        if (created) {",
+          "            captures[quote + 'QuotePath'] = header('Location');",
+          "            captures[quote + 'QuoteId'] = body.id;",
+          "        } else {",
+          "            eq(body.id, get(quote + 'QuoteId'), 'stored quote');",
+          "        }",
+          "    });",
+          "    check(used ? 'Consumed quote has no action' : 'Single-use creation form', () => {",
+          "        eq(body.used, used, 'used');",
+          "        eq(body.available, !used, 'available');",
+          "        if (used) {",
+          "            pm.expect(body._links).not.to.have.property(rel + 'create-shipment');",
+          "            readOnly(body);",
+          "        } else {",
+          "            const target = action('create-shipment', 'POST', ['quoteId', 'method']);",
+          "            eq(target, get('shipmentsPath'), 'shipment collection');",
+          "            const id = template(body).properties.find(p => p.name === 'quoteId');",
+          "            eq(id.readOnly, true, 'fixed identifier');",
+          "            eq(id.value, body.id, 'prefilled quote');",
+          "            choices('method', Object.keys(rates));",
+          "            captures[quote + 'CreatePath'] = target;",
+          "        }",
+          "    });",
+          "}",
+          "",
+          "const delivery = ['CREATED', 'DISPATCHED', 'IN_TRANSIT', 'OUT_FOR_DELIVERY', 'DELIVERED'];",
+          "const shipment = {",
+          "    '11': 'CREATED', '13': 'CREATED', '14': 'DISPATCHED', '15': 'IN_TRANSIT',",
+          "    '16': 'OUT_FOR_DELIVERY', '17': 'DELIVERED', '19': 'CREATED', '20': 'CANCELLED'",
+          "}[step];",
+          "const branch = Number(step) < 19 ? 'delivery' : 'cancel';",
+          "if (shipment) {",
+          "    const source = branch === 'delivery' ? 'local' : 'regional';",
+          "    const method = source === 'local' ? 'STANDARD' : 'ECONOMY';",
+          "    check('Contracted terms and ' + shipment, () => {",
+          "        eq(body.status, shipment, 'state');",
+          "        eq(body.quoteId, get(source + 'QuoteId'), 'source quote');",
+          "        eq(body.method, method, 'selected method');",
+          "        eq(body.currency, 'BRL', 'currency');",
+          "        eq([body.price, body.estimatedBusinessDays], quotes[source][2][method], 'copied terms');",
+          "        eq(link(rel + 'quote'), get(source + 'QuotePath'), 'quote link');",
+          "        eq(link('collection'), get('shipmentsPath'), 'collection link');",
+          "        if (created) {",
+          "            captures[branch + 'Id'] = body.id;",
+          "            captures[branch + 'Path'] = header('Location');",
+          "            captures[branch + 'TrackingPath'] = link(rel + 'tracking');",
+          "        } else {",
+          "            eq(body.id, get(branch + 'Id'), 'same shipment');",
+          "            eq(link('self'), get(branch + 'Path'), 'stable resource');",
+          "            eq(link(rel + 'tracking'), get(branch + 'TrackingPath'), 'tracking link');",
+          "        }",
+          "    });",
+          "    check('Only legal successors or terminal GET', () => {",
+          "        const key = branch + 'StatusPath';",
+          "        if (shipment === 'DELIVERED' || shipment === 'CANCELLED') {",
+          "            pm.expect(body._links).not.to.have.property(rel + 'change-status');",
+          "            readOnly(body);",
+          "            captures[key] = '';",
+          "        } else {",
+          "            captures[key] = action('change-status', 'PATCH', ['status']);",
+          "            const allowed = shipment === 'CREATED' ? ['DISPATCHED', 'CANCELLED']",
+          "                : [delivery[delivery.indexOf(shipment) + 1]];",
+          "            choices('status', allowed);",
+          "        }",
+          "    });",
+          "}",
+          "",
+          "if (step === '18' || step === '23') {",
+          "    check('Complete chronological ' + branch + ' history', () => {",
+          "        eq(body.shipmentId, get(branch + 'Id'), 'shipment');",
+          "        eq(link(rel + 'shipment'), get(branch + 'Path'), 'back link');",
+          "        const expected = branch === 'delivery' ? delivery : ['CREATED', 'CANCELLED'];",
+          "        eq(body.events.length, expected.length, 'event count');",
+          "        eq(body.events.map(e => e.status), expected, 'event order');",
+          "        let previous = -Infinity;",
+          "        for (const event of body.events) {",
+          "            pm.expect(event.occurredAt).to.match(/Z$/);",
+          "            const time = Date.parse(event.occurredAt);",
+          "            pm.expect(time).to.be.at.least(previous);",
+          "            previous = time;",
+          "        }",
+          "        readOnly(body);",
+          "    });",
+          "}",
+          "",
+          "const pages = {",
+          "    '04': [0, 20, 0, []],",
+          "    '24': [0, 1, 2, ['cancel']],",
+          "    '25': [1, 1, 2, ['delivery']],",
+          "    '26': [0, 1, 1, ['delivery']]",
+          "};",
+          "if (pages[step]) {",
+          "    check('Page totals, order and navigation boundaries', () => {",
+          "        const [number, size, total, entries] = pages[step];",
+          "        const count = Math.ceil(total / size);",
+          "        eq(body.page, { number, size, totalElements: total, totalPages: count }, 'metadata');",
+          "        const rows = body._embedded[rel + 'shipments'];",
+          "        eq(rows.map(row => row.id), entries.map(key => get(key + 'Id')), 'newest first');",
+          "        rows.forEach((row, index) => {",
+          "            eq(row.status, entries[index] === 'delivery' ? 'DELIVERED' : 'CANCELLED', 'row state');",
+          "            if (media === forms) readOnly(row);",
+          "        });",
+          "        const filter = step === '26' ? 'status=DELIVERED&' : '';",
+          "        const page = n => get('shipmentsPath') + '?' + filter + 'page=' + n + '&size=' + size;",
+          "        eq(link('self'), page(number), 'self');",
+          "        eq(link('first'), page(0), 'first');",
+          "        eq(link('last'), page(Math.max(0, count - 1)), 'last');",
+          "        if (number > 0) eq(link('prev'), page(number - 1), 'previous');",
+          "        else pm.expect(body._links).not.to.have.property('prev');",
+          "        if (number + 1 < count) {",
+          "            eq(link('next'), page(number + 1), 'next');",
+          "            captures.nextPagePath = link('next');",
+          "        } else pm.expect(body._links).not.to.have.property('next');",
+          "        if (media === forms) readOnly(body);",
+          "    });",
+          "}",
+          "",
+          "// An old read can be inspected again but cannot rewind the workflow.",
+          "if (valid && step === get('nextStep')) {",
+          "    Object.keys(captures).forEach(key => pm.environment.set(key, captures[key]));",
+          "    pm.environment.set('nextStep', step === '28' ? 'done' : String(Number(step) + 1).padStart(2, '0'));",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "A | Discover and check the empty database",
+      "item": [
+        {
+          "name": "01 | Discover HAL",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json, application/problem+json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1",
+            "description": "Find the catalog and shipment collection without form templates. Read-only. Results depend on current state."
+          }
+        },
+        {
+          "name": "02 | Discover HAL-FORMS",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/prs.hal-forms+json, application/problem+json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1",
+            "description": "Inspect the POST form for one package and save its target. Read-only. Results depend on current state."
+          }
+        },
+        {
+          "name": "03 | Read the method catalog",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/prs.hal-forms+json, application/problem+json"
+              }
+            ],
+            "url": "{{baseUrl}}{{catalogPath}}",
+            "description": "Check all three shipping methods and the link back to the root. Read-only. Results depend on current state."
+          }
+        },
+        {
+          "name": "04 | Verify an empty shipment list",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json, application/problem+json"
+              }
+            ],
+            "url": "{{baseUrl}}{{shipmentsPath}}",
+            "description": "Require zero shipments before creating anything. Read-only. Results depend on current state."
+          }
+        }
+      ]
+    },
+    {
+      "name": "B | Compare quotes and eligibility",
+      "item": [
+        {
+          "name": "05 | Quote LOCAL",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/prs.hal-forms+json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}{{registerPath}}",
+            "description": "Volumetric weight wins. All methods are available. Set confirmStep to 05 before sending once.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"origin\": \"01001000\",\n  \"destination\": \"01001000\",\n  \"actualWeightKg\": 1,\n  \"lengthCm\": 40,\n  \"widthCm\": 30,\n  \"heightCm\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "06 | Quote REGIONAL",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/prs.hal-forms+json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}{{registerPath}}",
+            "description": "Round 2.41 kg up to 2.5 kg. Reserve this quote for cancellation. Set confirmStep to 06 before sending once.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"origin\": \"01001000\",\n  \"destination\": \"13010000\",\n  \"actualWeightKg\": 2.41,\n  \"lengthCm\": 10,\n  \"widthCm\": 10,\n  \"heightCm\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "07 | Quote NATIONAL",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/prs.hal-forms+json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}{{registerPath}}",
+            "description": "Charge 10.4 kg. EXPRESS must be absent from both options and form choices. Set confirmStep to 07 before sending once.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"origin\": \"01001000\",\n  \"destination\": \"70150900\",\n  \"actualWeightKg\": 2,\n  \"lengthCm\": 50,\n  \"widthCm\": 40,\n  \"heightCm\": 31\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "08 | Retrieve the LOCAL quote",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/prs.hal-forms+json, application/problem+json"
+              }
+            ],
+            "url": "{{baseUrl}}{{localQuotePath}}",
+            "description": "Follow Location and inspect the fixed quote identifier and allowed methods. Read-only. Results depend on current state."
+          }
+        },
+        {
+          "name": "09 | Reject ineligible EXPRESS",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/prs.hal-forms+json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}{{nationalCreatePath}}",
+            "description": "Deliberately submit a method outside the advertised choices. Expect 422 METHOD_UNAVAILABLE. Set confirmStep to 09 before sending once.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quoteId\": \"{{nationalQuoteId}}\",\n  \"method\": \"EXPRESS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "10 | Verify NATIONAL remains available",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/prs.hal-forms+json, application/problem+json"
+              }
+            ],
+            "url": "{{baseUrl}}{{nationalQuotePath}}",
+            "description": "The rejected attempt must leave the quote unused. Read-only. Results depend on current state."
+          }
+        }
+      ]
+    },
+    {
+      "name": "C | Deliver a shipment",
+      "item": [
+        {
+          "name": "11 | Create the delivery shipment",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/prs.hal-forms+json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}{{localCreatePath}}",
+            "description": "Choose STANDARD from the LOCAL form. Save Location and the tracking and status controls. Set confirmStep to 11 before sending once.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quoteId\": \"{{localQuoteId}}\",\n  \"method\": \"STANDARD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "12 | Inspect the consumed LOCAL quote",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/prs.hal-forms+json, application/problem+json"
+              }
+            ],
+            "url": "{{baseUrl}}{{localQuotePath}}",
+            "description": "The quote keeps its terms but loses the creation action. Read-only. Results depend on current state."
+          }
+        },
+        {
+          "name": "13 | Retrieve the CREATED shipment",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/prs.hal-forms+json, application/problem+json"
+              }
+            ],
+            "url": "{{baseUrl}}{{deliveryPath}}",
+            "description": "Inspect the two allowed successors at the shipment Location. Read-only. Results depend on current state."
+          }
+        },
+        {
+          "name": "14 | Dispatch",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/prs.hal-forms+json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}{{deliveryStatusPath}}",
+            "description": "Submit DISPATCHED to the latest form target and verify the resulting controls. Set confirmStep to 14 before sending once.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"DISPATCHED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "15 | Move into transit",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/prs.hal-forms+json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}{{deliveryStatusPath}}",
+            "description": "Submit IN_TRANSIT to the latest form target and verify the resulting controls. Set confirmStep to 15 before sending once.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"IN_TRANSIT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "16 | Send out for delivery",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/prs.hal-forms+json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}{{deliveryStatusPath}}",
+            "description": "Submit OUT_FOR_DELIVERY to the latest form target and verify the resulting controls. Set confirmStep to 16 before sending once.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"OUT_FOR_DELIVERY\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "17 | Complete delivery",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/prs.hal-forms+json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}{{deliveryStatusPath}}",
+            "description": "Submit DELIVERED to the latest form target and verify the resulting controls. Set confirmStep to 17 before sending once.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"DELIVERED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "18 | Read delivery tracking",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/prs.hal-forms+json, application/problem+json"
+              }
+            ],
+            "url": "{{baseUrl}}{{deliveryTrackingPath}}",
+            "description": "Check five events in chronological lifecycle order. Read-only. Results depend on current state."
+          }
+        }
+      ]
+    },
+    {
+      "name": "D | Cancel an independent shipment",
+      "item": [
+        {
+          "name": "19 | Create the cancellation shipment",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/prs.hal-forms+json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}{{regionalCreatePath}}",
+            "description": "Choose ECONOMY on the REGIONAL quote. Keep separate links and identifiers. Set confirmStep to 19 before sending once.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quoteId\": \"{{regionalQuoteId}}\",\n  \"method\": \"ECONOMY\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "20 | Cancel while CREATED",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/prs.hal-forms+json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}{{cancelStatusPath}}",
+            "description": "The terminal representation must only offer a read. Set confirmStep to 20 before sending once.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CANCELLED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "21 | Reject reuse after cancellation",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/prs.hal-forms+json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}{{shipmentsPath}}",
+            "description": "Deliberately replay the original creation command at the discovered collection. Expect 409 QUOTE_ALREADY_USED. Set confirmStep to 21 before sending once.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quoteId\": \"{{regionalQuoteId}}\",\n  \"method\": \"ECONOMY\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "22 | Inspect the consumed REGIONAL quote",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/prs.hal-forms+json, application/problem+json"
+              }
+            ],
+            "url": "{{baseUrl}}{{regionalQuotePath}}",
+            "description": "Cancellation does not restore the creation form. Read-only. Results depend on current state."
+          }
+        },
+        {
+          "name": "23 | Read cancellation tracking",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/prs.hal-forms+json, application/problem+json"
+              }
+            ],
+            "url": "{{baseUrl}}{{cancelTrackingPath}}",
+            "description": "Check exactly CREATED then CANCELLED. Read-only. Results depend on current state."
+          }
+        }
+      ]
+    },
+    {
+      "name": "E | Navigate pages and negotiate errors",
+      "item": [
+        {
+          "name": "24 | Read the newest shipment",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json, application/problem+json"
+              }
+            ],
+            "url": "{{baseUrl}}{{shipmentsPath}}?page=0&size=1",
+            "description": "Find the cancelled shipment and capture next. Read-only. Results depend on current state."
+          }
+        },
+        {
+          "name": "25 | Follow next",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json, application/problem+json"
+              }
+            ],
+            "url": "{{baseUrl}}{{nextPagePath}}",
+            "description": "Read the delivered shipment on the last page and check prev. Read-only. Results depend on current state."
+          }
+        },
+        {
+          "name": "26 | Filter by DELIVERED",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/prs.hal-forms+json, application/problem+json"
+              }
+            ],
+            "url": "{{baseUrl}}{{shipmentsPath}}?status=DELIVERED&page=0&size=1",
+            "description": "Verify filtered totals, navigation links and terminal embedded controls. Read-only. Results depend on current state."
+          }
+        },
+        {
+          "name": "27 | Reject a zero page size",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json, application/problem+json"
+              }
+            ],
+            "url": "{{baseUrl}}{{shipmentsPath}}?size=0",
+            "description": "Expect 400 INVALID_INPUT with Problem Details. Read-only. Results depend on current state."
+          }
+        },
+        {
+          "name": "28 | Exclude successful representations",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/hal+json;q=0, application/problem+json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1",
+            "description": "Exclude HAL and accept only Problem Details. Expect 406 NOT_ACCEPTABLE. Read-only. Results depend on current state."
+          }
+        }
+      ]
+    }
+  ]
+}
