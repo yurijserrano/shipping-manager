@@ -2,7 +2,7 @@
 
 Shipping Manager follows Semantic Versioning.
 
-## 1.0.0 — Unreleased
+## 1.0.0 — 2026-12-17
 
 Initial stable MVP for simulating domestic shipping in Brazil.
 
